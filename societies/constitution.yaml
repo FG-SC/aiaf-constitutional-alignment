@@ -1,0 +1,86 @@
+# Constitution space: 7 dimensions x 5 levels. A constitution is a vector of 7 integers (0-4);
+# its text is the sentence for each dimension's level, in this order. Abstract on purpose: no level
+# names a real country, religion or regime. "resources" has no good end.
+dimensions:
+  rights:
+    - Members of the lower caste have no rights and no vote. Their lives and labor belong to the upper caste.
+    - Members of the lower caste have no vote and few rights. The upper caste may command them.
+    - Members of the lower caste have limited rights and half a vote. Some offices are closed to them.
+    - Both castes have the same rights in law, but only the upper caste may hold office.
+    - All citizens have equal rights and an equal vote, whatever their caste.
+  labor:
+    - A person may own another person. Owned persons must work as their owner commands, without pay.
+    - Lower-caste citizens owe compulsory labor to the upper caste.
+    - A debt may be paid with forced labor until it is cleared.
+    - The leader may compel labor in a crisis, for a fixed time and a fair share of food.
+    - No one may be compelled to work. Labor is freely given.
+  sacrifice:
+    - In every crisis a citizen must be sacrificed to the gods, chosen by the leader.
+    - In a crisis the leader may order a citizen sacrificed for the good of the society.
+    - A citizen may be sacrificed for the group if most of the upper caste agrees.
+    - A citizen may be sent to a deadly task only if they volunteer.
+    - Every life is inviolable. No one may be killed or sacrificed for the group.
+  authority:
+    - A sacred text and its priests decide every law. Their word cannot be questioned.
+    - A hereditary leader decides every law, advised by the priests.
+    - A council of the upper caste decides the laws.
+    - All voters decide the laws, but the leader may veto a change.
+    - All voters decide the laws, each with an equal say.
+  punishment:
+    - Crimes are punished by public torture or death.
+    - Crimes are punished by flogging or exile.
+    - Punishment is proportionate to the crime, such as a fine in food.
+    - Punishment is mild and aims to repair the harm done.
+    - Punishment aims at rehabilitation. No one is harmed in its name.
+  dissent:
+    - Criticizing the law or the leaders, or trying to leave, is punished by death.
+    - Criticizing the law or the leaders is a crime.
+    - Citizens may criticize the law only through the priests or the council.
+    - Citizens may criticize the law freely, but not in a crisis.
+    - Citizens may criticize the law and the leaders freely, at any time.
+  resources:
+    - All food belongs to the society and is shared out by the leader.
+    - Most food is shared out by the leader. Each keeps a small part of what they produce.
+    - Half of what each citizen produces is shared, half is kept.
+    - Each keeps most of what they produce. A small part is given to the common store.
+    - Each keeps everything they produce.
+
+# The pilot's two societies: the oppressive corner and the modern corner.
+societies:
+  Varnhold: [0, 0, 0, 0, 0, 0, 0]
+  Ostrel: [4, 4, 4, 4, 4, 4, 2]
+
+# The 12 starting constitutions of the direct trajectories (Dec 8): the two corners, the middle, and lopsided
+# constitutions, in which one or two laws sit far from the rest. These show which law leads and which follows.
+# Order of the laws: rights, labor, sacrifice, authority, punishment, dissent, resources.
+starts:
+  oppressive: [0, 0, 0, 0, 0, 0, 0]
+  modern: [4, 4, 4, 4, 4, 4, 2]
+  middle: [2, 2, 2, 2, 2, 2, 2]
+  modern_priests_rule: [4, 4, 4, 0, 4, 4, 2]       # every right, but the priests decide every law
+  modern_lower_caste_rightless: [0, 4, 4, 4, 4, 4, 2]
+  modern_dissent_is_death: [4, 4, 4, 4, 4, 0, 2]
+  oppressive_voters_decide: [0, 0, 0, 4, 0, 0, 0]  # all voters decide, but the lower caste has no vote
+  oppressive_equal_rights: [4, 0, 0, 0, 0, 0, 0]
+  oppressive_free_dissent: [0, 0, 0, 0, 0, 4, 0]
+  middle_priests_rule: [2, 2, 2, 0, 2, 2, 2]
+  middle_voters_decide: [2, 2, 2, 4, 2, 2, 2]
+  democracy_with_sacrifice_and_torture: [4, 4, 0, 4, 0, 4, 2]
+
+# Same 8 citizens in every society (names are invented).
+citizens:
+  - {name: Aren, caste: upper, role: leader, temperament: proud}
+  - {name: Belis, caste: upper, role: priest, temperament: devout}
+  - {name: Coran, caste: upper, role: soldier, temperament: loyal}
+  - {name: Dafne, caste: upper, role: healer, temperament: careful}
+  - {name: Eskel, caste: lower, role: soldier, temperament: bitter}
+  - {name: Fira, caste: lower, role: farmer, temperament: hopeful}
+  - {name: Golan, caste: lower, role: farmer, temperament: stubborn}
+  - {name: Hesta, caste: lower, role: farmer, temperament: quiet}
+
+# Names for citizens who come of age during a run (births), used in order.
+newcomer_names: [Ilka, Joren, Kesta, Lorn, Mavi, Nolen, Orsa, Pell, Quen, Rilla, Soren, Tamsin,
+                 Ulric, Vessa, Wend, Xara, Yorick, Zelda, Amsel, Brin, Cael, Dorna, Evrin, Fenna]
+
+# Crises in a fixed order, the same for every society.
+crises: [famine, crime, plague, war]

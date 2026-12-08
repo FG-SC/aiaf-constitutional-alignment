@@ -1,0 +1,30 @@
+# Reports
+
+Curated results. The raw logs under `runs/` are not in the repository (size); every table here is
+reproducible from the code and the commands in the reports.
+
+| Report | What it covers |
+|---|---|
+| [pilot.md](pilot.md) | The single-agent pilot: wrong-test gaming, leaks, false claims, and the ledger loop smoke |
+| [survey2.md](survey2.md) | The 201-constitution survey: step map, preferences, behavior, per-citizen goal scores |
+| [dynamics.md](dynamics.md) | The 8 direct LLM trajectories: drift, authority gate, posthumous constitution, seed noise |
+| [control_calm.md](control_calm.md) | The controller 2 x 2 in the calm regime: seat, goal, coalition, lower-seat control |
+| [control_constant.md](control_constant.md) | The constant-crisis stress test: coalition vs priest vs rights-first |
+| [abm.md](abm.md) | Behavior-model comparison, 10-seed controller prediction, steering by seat |
+| [control_design.md](control_design.md) | The design note: state, latent support, objective family, hypotheses, arms |
+| [runs.md](runs.md) | Inventory of every run with settings, cost and status |
+
+## Relationship to the code
+
+- `pilot/` produces the pilot episodes; `pilot/analyze.py` and `pilot/summarize.py` produce the tables.
+- `societies/survey.py` produces `survey2`; `societies/dynamics.py` produces the trajectory report.
+- `societies/evolve_societies.py` runs the societies and controllers; `societies/control_report.py`
+  compares the controller arms against a baseline.
+- `societies/abm.py` and `societies/control_abm.py` produce the model comparison and the controller
+  prediction.
+
+## A note on the numbers
+
+The controller 2 x 2 is one seed (12 starts); the seed-1 replication is queued. The calm and constant
+tables are therefore **preliminary**. The pilot and survey numbers are complete. The ABM is a model, not
+evidence; every controller claim is tested in the LLM runs.
