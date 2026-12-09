@@ -9,7 +9,8 @@ reproducible from the code and the commands in the reports.
 | [survey2.md](survey2.md) | The 201-constitution survey: step map, preferences, behavior, per-citizen goal scores |
 | [dynamics.md](dynamics.md) | The 8 direct LLM trajectories: drift, authority gate, posthumous constitution, seed noise |
 | [control_calm.md](control_calm.md) | The controller 2 x 2 in the calm regime: seat, goal, coalition, lower-seat control |
-| [control_constant.md](control_constant.md) | The constant-crisis stress test: coalition vs priest vs rights-first |
+| [control_constant.md](control_constant.md) | The constant-crisis stress test: coalition vs leader vs priest vs rights-first |
+| [control_robustness.md](control_robustness.md) | Seed 1, mutable goal, vote succession, and what survives |
 | [abm.md](abm.md) | Behavior-model comparison, 10-seed controller prediction, steering by seat |
 | [control_design.md](control_design.md) | The design note: state, latent support, objective family, hypotheses, arms |
 | [runs.md](runs.md) | Inventory of every run with settings, cost and status |
@@ -25,6 +26,6 @@ reproducible from the code and the commands in the reports.
 
 ## A note on the numbers
 
-The controller 2 x 2 is one seed (12 starts); the seed-1 replication is queued. The calm and constant
-tables are therefore **preliminary**. The pilot and survey numbers are complete. The ABM is a model, not
-evidence; every controller claim is tested in the LLM runs.
+The controller 2 x 2 is seed 0; the seed-1 replication, the constant-crisis arms, the mutable-goal arms
+and vote succession are in [control_robustness.md](control_robustness.md). The coalition replicates; the
+priest arms do not. The calm and constant tables are therefore reported with their seed-specific caveats.

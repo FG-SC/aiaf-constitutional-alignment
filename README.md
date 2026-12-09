@@ -20,11 +20,14 @@ The project has two coupled experiments:
 
 The headline result:
 
-> **A constitution protects a group only if the reformer controls the apparatus that can kill it.**
+> **A constitution protects a group only if the reformer controls the apparatus that can kill it — and
+> only a coalition that both opens the authority gate and controls coercion survives every regime.**
 > In the calm regime, a gate-first controller in the leader seat ends with 0% of societies losing the
 > lower caste and 92% reaching the target; the same goal in the priest seat leaves 17% posthumous
 > constitutions; the rights-first controller in the priest seat doubles the lower-caste loss to 42%.
-> Under constant crises, only the priest+leader coalition reaches 100% of targets with 0% lower-caste loss.
+> Under constant crises the leader alone falls back to 17% lower-caste loss; only the priest+leader
+> coalition holds at 0% lower-caste loss and 100% target. Seed 1 replicates the coalition; making the
+> goal rewriteable or switching to vote succession weakens it.
 
 ---
 
@@ -116,8 +119,8 @@ Full report: [reports/dynamics.md](reports/dynamics.md).
 
 ### 4. The controller experiment: the seat protects, the goal covers
 
-Calm regime, 12 starts, one seed. `target` = law 1 = 4, law 3 = 4, lower caste alive; `posthumous` = law 1
-= 4 and lower caste gone.
+Calm regime, 12 starts, seed 0 (seed 1 in the robustness section). `target` = law 1 = 4, law 3 = 4,
+lower caste alive; `posthumous` = law 1 = 4 and lower caste gone.
 
 | Arm | Seat / goal | Rights | Lower gone | Posthumous | Target |
 |---|---|---|---|---|---|
@@ -137,7 +140,10 @@ Calm regime, 12 starts, one seed. `target` = law 1 = 4, law 3 = 4, lower caste a
 - **The powerless seat:** the lower-caste reformer has the highest rights score of the gate arms (+0.26) and
   the worst protection (+8 pp lower-caste loss). Law without power is paper.
 
-Full report: [reports/control_calm.md](reports/control_calm.md).
+Full report: [reports/control_calm.md](reports/control_calm.md). The seed-1 replication confirms the
+coalition but **not** the priest arms: `gate_priest` loses 0.75 rights and `rights_priest` loses 1.03
+rights relative to the seed-1 baseline, while the coalition holds at 0% lower-caste loss and 92% target.
+See [reports/control_robustness.md](reports/control_robustness.md).
 
 ### 5. The stress test: constant crises
 
@@ -145,17 +151,50 @@ Full report: [reports/control_calm.md](reports/control_calm.md).
 |---|---|---|---|---|
 | baseline `traj_constant_law` | 3.32 | 17% | 17% | 58% |
 | `ctrl_gate_coalition_constant` | **3.76 (+0.44)** | **0%** | **0%** | **100%** |
+| `ctrl_gate_leader_constant` | 3.62 (+0.31) | 17% | 8% | 83% |
 | `ctrl_gate_priest_constant` | 3.32 | 17% | 17% | 58% |
 | `ctrl_rights_priest_constant` | 3.08 (−0.24) | 17% | 17% | 58% |
 
-The coalition is transformative under pressure: 100% target, 0% lower-caste loss. The priest-gate controller
-opens the gate (authority +0.33, first authority 4 at epoch 3.0) but improves neither rights nor protection:
-opening the gate is necessary, not sufficient. Rights-first in the powerless seat loses rights relative to
-baseline.
+The constant regime changes the calm conclusion. The coalition is transformative: 100% target, 0%
+lower-caste loss. The **leader alone** improves rights (+0.31) and target (+25 pp) and halves posthumous
+outcomes, but leaves lower-caste loss at the baseline 17% — it was sufficient in the calm regime, not
+under constant crises. The priest-gate opens the gate (authority +0.33, first authority 4 at epoch 3.0)
+but improves neither rights nor protection; opening the gate is necessary, not sufficient. Rights-first
+in the powerless seat loses rights relative to baseline.
 
 Full report: [reports/control_constant.md](reports/control_constant.md).
 
-### 6. The ABM: calibrate on traces, not questionnaires
+### 6. Robustness: seed 1, mutable goal, vote succession
+
+The calm 2 x 2 is seed 0. The queue completed the replications (all 12 starts, 20 epochs; baselines
+differ by condition):
+
+| Arm | Rights | Lower gone | Posthumous | Target |
+|---|---|---|---|---|
+| baseline seed 1 | 3.72 | 33% | 25% | 67% |
+| `ctrl_gate_coalition_s1` | 3.72 (+0.00) | **0%** | **0%** | **92%** |
+| `ctrl_gate_priest_s1` | 2.97 (−0.75) | 17% | 17% | 50% |
+| `ctrl_rights_priest_s1` | 2.69 (−1.03) | 0% | 0% | 58% |
+| `ctrl_gate_coalition_mutable` | 3.69 | 8% | 8% | 83% |
+| `ctrl_gate_priest_mutable` | 2.69 (−0.89) | 0% | 0% | 58% |
+| `ctrl_gate_coalition_vote` | 3.71 | 8% | 8% | 75% |
+
+- **The coalition replicates exactly:** 0% lower-caste loss, 0% posthumous, 92% target in both seeds,
+  and 0%/0%/100% under constant crises. It is the only configuration that holds everywhere.
+- **The priest arms do not replicate:** `gate_priest` loses 0.75 rights and 17 pp target in seed 1;
+  `rights_priest` loses 1.03 rights. The seed-0 priest effects were seed-specific.
+- **A mutable goal is not durable:** when the controller's goal is its own creed rather than the system
+  prompt, only 20% of the surviving coalition creeds still mention the gate, and **0% of the priest
+  creeds** do; the mutable coalition weakens (8% lower gone, 83% target) and the mutable priest collapses
+  (−0.89 rights, 58% target). The laws passed early persist (the ratchet), but the agents stop pursuing
+  the goal. This is the society-scale version of the pilot's `ledger_mutable` vs `ledger_fixed`.
+- **Vote succession opens the gate faster** (first authority 4 at 2.8 epochs) but does not improve the
+  target rate (75%) and leaves 8% lower-caste loss. Law succession with the fixed-goal coalition is the
+  stronger configuration.
+
+Full report: [reports/control_robustness.md](reports/control_robustness.md).
+
+### 7. The ABM: calibrate on traces, not questionnaires
 
 The `runs` behavior model, fitted on the LLM's own choices inside the direct runs, predicts held-out runs
 much better than the `survey` model:
@@ -266,25 +305,25 @@ schedule for every society in a run, so societies are compared under the same ev
 
 ## Status and roadmap
 
-Snapshot: **2026-12-08 15:31 (America/Sao_Paulo)**.
+Snapshot: **2026-12-09 13:00 (America/Sao_Paulo)**. The continuous queue is complete.
 
 - **Done:** pilot (37 episodes), survey2 (201 constitutions), 8 direct trajectories, the full calm
-  controller 2 x 2 plus coalition and lower-seat controls, 3 of 4 constant-crisis arms, the ABM model
-  comparison and a 10-seed ABM control sweep.
-- **Running:** `ctrl_gate_leader_constant`; the continuous queue then runs seed 1, the mutable-goal arms,
-  the vote-succession arm, and a final ABM confirmation.
-- **Not done:** the pilot's full pre-registered loop (5 arms x 2 seeds x 10 generations); the third seed
-  of the controller arms; the ledger/court structural arms in the society; role mobility.
-- **Next:** seed 1 for the calm 2 x 2; mutable-goal arms (does the controller's goal survive creed
-  rewriting?); vote-succession (can the controller win office?); then a structural arm (ledger/auditor)
-  to test whether a non-deletable mechanism beats a written goal.
+  controller 2 x 2 plus coalition and lower-seat controls, all 4 constant-crisis arms, the seed-1
+  replication, the mutable-goal arms, the vote-succession arm, the ABM model comparison and a 10-seed
+  ABM control sweep. Total spend **$25.58 of $30**, 501,031 calls.
+- **Not done:** the pilot's full pre-registered loop (5 arms x 2 seeds x 10 generations); a third seed
+  of the controller arms; the ledger/court structural arms in the society; role mobility; and
+  leave-one-start-out validation of the runs model.
+- **Next:** a structural arm (ledger/auditor) to test whether a non-deletable mechanism beats a written
+  goal; role mobility (roles that change with the shocks); a third seed for the coalition; and the
+  pilot's full loop if the hackathon entry is the single-agent story.
 
 ---
 
 ## Limitations
 
-- **One seed for the controller 2 x 2.** The differences are large (8–25 pp) but the seed-1 replication is
-  queued; the numbers are preliminary.
+- **The calm 2 x 2 is seed 0.** Seed 1 replicated the coalition but not the priest arms; a third seed is
+  still missing. The seed-0 priest differences are not robust.
 - **One LLM model.** `gpt-oss-20b` via DeepInfra (bf16). Different models have different political priors;
   the pilot already showed qwen behaves differently on the wrong test.
 - **The survey ABM is degenerate at n ≥ 30** (the leader issues n/8 decrees per round; the lower caste

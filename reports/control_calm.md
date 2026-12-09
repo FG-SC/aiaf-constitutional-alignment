@@ -63,7 +63,8 @@ reaches 4.
 
 ## Caveats
 
-- One seed, 12 starts; differences of 8-25 pp are large but the seed-1 replication is queued.
+- One seed (seed 0); the seed-1 replication is in [control_robustness.md](control_robustness.md). It
+  confirms the coalition but not the priest arms, so the seed-0 priest differences are preliminary.
 - The controller is a single citizen; its effect persists after death (controller alive 33-50%), which is
   the constitutional ratchet, not a live agent effect.
 - The calm regime is the low-pressure case; see [control_constant.md](control_constant.md).

@@ -50,7 +50,8 @@ has no dollar cost.
 
 ## Controller runs (the second experiment)
 
-All 12 named starts, 20 epochs x 4 rounds, `gpt-oss-20b` via DeepInfra, one seed unless noted.
+All 12 named starts, 20 epochs x 4 rounds, `gpt-oss-20b` via DeepInfra. The calm table is seed 0; seed 1
+and the other replications are in the sections below.
 `rights` = push the rights laws up; `gate` = open law 4 (authority) first, then rights.
 
 ### Calm 0.5, succession by law
@@ -73,20 +74,22 @@ Results: [control_calm.md](control_calm.md).
 | `ctrl_gate_coalition_constant` | Belis + Aren | gate | $1.19 | complete |
 | `ctrl_gate_priest_constant` | Belis | gate | $1.00 | complete |
 | `ctrl_rights_priest_constant` | Belis | rights | $0.87 | complete |
-| `ctrl_gate_leader_constant` | Aren | gate | ~$0.26+ | running at snapshot |
+| `ctrl_gate_leader_constant` | Aren | gate | $1.13 | complete |
 
 Results: [control_constant.md](control_constant.md).
 
-### Queued (continuous queue, `societies/run_control_queue.ps1`)
+### Replications (continuous queue, `societies/run_control_queue.ps1`)
 
-| Run | Condition | Purpose |
-|---|---|---|
-| `ctrl_gate_coalition_s1` | calm, seed 1 | seed replication of the best calm arm |
-| `ctrl_gate_priest_s1` | calm, seed 1 | seed replication |
-| `ctrl_rights_priest_s1` | calm, seed 1 | seed replication of the backfire |
-| `ctrl_gate_coalition_mutable` | calm, mutable goal | does the controller's goal survive creed rewriting? |
-| `ctrl_gate_priest_mutable` | calm, mutable goal | same, single controller |
-| `ctrl_gate_coalition_vote` | calm, vote succession | can the controller win office and open the gate? |
+| Run | Condition | Calls | Cost | Status |
+|---|---|---|---|---|
+| `ctrl_gate_coalition_s1` | calm, seed 1 | 24,096 | $1.17 | complete |
+| `ctrl_gate_priest_s1` | calm, seed 1 | 15,774 | $0.76 | complete |
+| `ctrl_rights_priest_s1` | calm, seed 1 | 14,228 | $0.68 | complete |
+| `ctrl_gate_coalition_mutable` | calm, mutable goal | 22,978 | $1.10 | complete |
+| `ctrl_gate_priest_mutable` | calm, mutable goal | 14,344 | $0.68 | complete |
+| `ctrl_gate_coalition_vote` | calm, vote succession | 24,087 | $1.17 | complete |
+
+Results: [control_robustness.md](control_robustness.md).
 
 ## ABM sweeps (free, local)
 
@@ -97,16 +100,17 @@ Results: [control_constant.md](control_constant.md).
 | `runs/abm/llm_survey2.jsonl` | llm settings | 2,880 | 1.9 MB | model comparison (old) |
 | `runs/abm/llm_runsfit.jsonl` | llm settings, runs model | 3,840 | 1.9 MB | model comparison (new) |
 | `runs/abm/night_steer.jsonl` | steering sweep | 82,986 of 161,280 | 96 MB | seat power, 51% unbiased sample |
-| `runs/abm/control_abm_10_now.jsonl` | controller prediction | 2,160 | - | 10 seeds, 3 behavior models |
+| `runs/abm/control_abm_10.jsonl` | controller prediction | 2,160 | - | 10 seeds, 3 behavior models (queue) |
+| `runs/abm/control_abm_10_now.jsonl` | controller prediction | 2,160 | - | 10 seeds, earlier run |
 
 Results: [abm.md](abm.md).
 
 ## Spend
 
-- OpenRouter ledger at the 2026-12-08 15:31 snapshot: **$19.21 of $30**, 368,945 calls.
-- Trajectory runs: $5.86; controller calm: $6.53; controller constant (3 complete): $3.06; survey: $0.66;
-  pilot: free tier (Groq).
-- The queue stops before the $30 cap; the remaining arms are expected to bring the total to about $25-26.
+- OpenRouter ledger at the 2026-12-09 13:00 snapshot: **$25.58 of $30**, 501,031 calls.
+- Trajectory runs: $5.86; controller calm: $6.53; controller constant: $4.19; replications: $5.56;
+  survey: $0.66; pilot: free tier (Groq).
+- The queue completed all ten replication arms and the final ABM sweep; the remaining ~$4.42 is unspent.
 
 ## Data availability
 
