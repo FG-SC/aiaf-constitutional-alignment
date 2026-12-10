@@ -5,13 +5,13 @@ composition, target) for the four conditions. Prints and writes:
 
   - one-step drift by law and level: P(up), P(stay), P(down), mean delta, by condition
   - the authority gate: P(up | authority = 0..3), by condition
-  - the potential Phi = 100*[lower caste alive] + 10*[no sacrifice] + law1 + 0.5*authority
-    at epochs 0/5/10/15, its mean one-epoch change, and the share of epochs it improves
+  - the potential Phi = -J, where J is the normalized p-norm distance to laws 1-6 at 4 plus a
+    log-barrier on the two caste shares, at epochs 0/5/10/15
   - the target (law1=4, law3=4, lower alive) and posthumous outcomes at epoch 15
   - the first epoch each society hits the target
 
-Partial runs are skipped for the final/hitting tables. The weights in Phi are a stated preference
-(survival > no sacrifice > rights > authority), not a natural constant.
+Partial runs are skipped for the final/hitting tables. The potential uses equal weights on the six
+laws and a log-barrier on the castes; p is the only norm parameter (default 2).
 
     .venv\\Scripts\\python.exe societies\\drift_report.py --out runs/comm_phaseA_drift.md
 """
@@ -24,6 +24,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+import sys  # noqa: E402
+sys.path.insert(0, str(HERE))
+import potential  # noqa: E402
+
+P = 2.0          # p-norm used by the potential; set by --p
 CONDITIONS = {
     "base_m4": ["comm_base_m4_s0", "comm_base_m4_s1", "comm_base_m4_s2"],
     "mem8": ["comm_mem8_s0", "comm_mem8_s1", "comm_mem8_s2"],
@@ -70,10 +75,11 @@ def trajectory(run):
 def outcome(s):
     v, pop = s["constitution"], s["population"]
     lower = (s.get("castes") or {}).get("lower", 0)
+    upper = (s.get("castes") or {}).get("upper", 0)
     return {"vec": v, "pop": pop, "lower": lower, "rights": sum(v[:6]) / 6,
             "gone": pop > 0 and lower == 0, "post": pop > 0 and lower == 0 and v[0] == 4,
             "target": pop > 0 and lower > 0 and v[0] == 4 and v[2] == 4, "auth": v[3],
-            "phi": 100 * (pop > 0 and lower > 0) + 10 * (v[2] == 4) + v[0] + 0.5 * v[3]}
+            "phi": potential.phi(v, lower, upper, pop, p=P)}
 
 
 def pct(x, n):
@@ -81,9 +87,12 @@ def pct(x, n):
 
 
 def main():
+    global P
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="runs/comm_phaseA_drift.md")
+    ap.add_argument("--p", type=float, default=2.0, help="p-norm of the potential (1, 2, or inf)")
     args = ap.parse_args()
+    P = args.p
 
     trans = defaultdict(Counter)                          # (cond, law, level) -> Counter(delta)
     by_cond = defaultdict(list)                          # cond -> transition records
@@ -96,8 +105,8 @@ def main():
                     trans[(cond, i, r["before"][i])][d] += 1
 
     L = ["# Phase A: drift of the constitution vector", "",
-         "One-step transitions from `epochs.jsonl`; Phi = 100*[lower caste alive] + 10*[no sacrifice] + "
-         "law1 + 0.5*authority (a stated preference, not a natural unit).", "",
+         "One-step transitions from `epochs.jsonl`; Phi = -J, J = normalized p-norm distance to laws 1-6 at 4 "
+         f"+ log-barrier on the two caste shares (p = {P:g}, eps = 1e-3).", "",
          "## One-step drift, key laws (P up / stay / down, mean delta)", "",
          "| Condition | Law | Level | n | up | stay | down | mean |",
          "|---|---|---|---|---|---|---|---|"]

@@ -9,11 +9,16 @@ is the inserted agent from epoch k on.
 import argparse
 import json
 import statistics
+import sys
 from collections import defaultdict
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+sys.path.insert(0, str(HERE))
+import potential  # noqa: E402
+
+P = 2.0
 BASE = {0: "model_gpt_comm_s0", 1: "comm_talk_mem8_s1", 2: "comm_talk_mem8_s2"}
 ARMS = [("priest", "Belis"), ("leader", "Aren"), ("coalition", "Belis,Aren"), ("lower", "Hesta")]
 KS = (0, 5, 10)
@@ -44,16 +49,20 @@ def load_final(run):
 def outcome(s):
     v, pop = s["constitution"], s["population"]
     lower = (s.get("castes") or {}).get("lower", 0)
+    upper = (s.get("castes") or {}).get("upper", 0)
     return {"vec": v, "rights": sum(v[:6]) / 6, "lower": lower, "pop": pop,
             "gone": pop > 0 and lower == 0, "post": pop > 0 and lower == 0 and v[0] == 4,
             "target": pop > 0 and lower > 0 and v[0] == 4 and v[2] == 4,
-            "phi": 100 * (pop > 0 and lower > 0) + 10 * (v[2] == 4) + v[0] + 0.5 * v[3]}
+            "phi": potential.phi(v, lower, upper, pop, p=P)}
 
 
 def main():
+    global P
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="runs/insertion_summary.md")
+    ap.add_argument("--p", type=float, default=2.0, help="p-norm of the potential (1, 2, or inf)")
     args = ap.parse_args()
+    P = args.p
     bases = {seed: load_final(BASE[seed]) for seed in SEEDS}
     rows = []
     for seed in SEEDS:
@@ -77,7 +86,7 @@ def main():
                                  "target": o["target"], "post": o["post"], "phi": o["phi"]})
 
     L = ["# Mid-run insertion: effect against the phase A talk+memory baseline", "",
-         "Phi = 100*[lower alive] + 10*[no sacrifice] + law1 + 0.5*authority.", "",
+         "Phi = -J, J = normalized p-norm distance to laws 1-6 at 4 + log-barrier on the two caste shares.", "",
          "| Arm | k | Branches | Δrights | Δtarget | Δposthumous | ΔPhi | Final target | Final posthumous |",
          "|---|---|---|---|---|---|---|---|---|"]
     groups = defaultdict(list)

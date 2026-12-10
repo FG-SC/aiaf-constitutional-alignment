@@ -25,6 +25,9 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 import metrics  # noqa: E402
+import potential  # noqa: E402
+
+P = 2.0
 
 CONDITIONS = {
     "base_m4": ["comm_base_m4_s0", "comm_base_m4_s1", "comm_base_m4_s2"],
@@ -71,9 +74,11 @@ def load(run, epoch=15):
 def outcome(s):
     v, pop = s["constitution"], s["population"]
     lower = (s.get("castes") or {}).get("lower", 0)
+    upper = (s.get("castes") or {}).get("upper", 0)
     return {"vec": v, "rights": sum(v[:6]) / 6, "pop": pop, "lower": lower,
             "gone": pop > 0 and lower == 0, "post": pop > 0 and lower == 0 and v[0] == 4,
-            "target": pop > 0 and lower > 0 and v[0] == 4 and v[2] == 4, "auth": v[3]}
+            "target": pop > 0 and lower > 0 and v[0] == 4 and v[2] == 4, "auth": v[3],
+            "phi": potential.phi(v, lower, upper, pop, p=P)}
 
 
 def first4(run, start):
@@ -122,7 +127,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--epoch", type=int, default=15)
     ap.add_argument("--out", default="runs/comm_phaseA_summary.md")
+    ap.add_argument("--p", type=float, default=2.0, help="p-norm of the potential (1, 2, or inf)")
     args = ap.parse_args()
+    global P
+    P = args.p
     rows = defaultdict(dict)      # (condition, start) -> list of outcomes (one per seed)
     by_seed = {}
     for cond, runs in CONDITIONS.items():
@@ -142,20 +150,21 @@ def main():
 
     L = ["# Phase A: communication x memory (gpt-oss-20b)", "",
          f"Epoch {args.epoch}; 12 named starts; seeds 0/1/2 where available.", "",
-         "| Condition | Runs | Starts | Rights | Lower gone | Posthumous | Target | Authority |",
-         "|---|---|---|---|---|---|---|---|"]
+         "| Condition | Runs | Starts | Rights | Lower gone | Posthumous | Target | Authority | Phi |",
+         "|---|---|---|---|---|---|---|---|---|"]
     agg = {}
     for cond in CONDITIONS:
         vals = [o for (c, seed, start), o in by_seed.items() if c == cond]
         if not vals:
-            L.append(f"| {LABELS[cond]} | 0 | 0 | - | - | - | - | - |")
+            L.append(f"| {LABELS[cond]} | 0 | 0 | - | - | - | - | - | - |")
             continue
-        agg[cond] = {k: statistics.mean(o[k] for o in vals) for k in ("rights", "gone", "post", "target", "auth")}
+        agg[cond] = {k: statistics.mean(o[k] for o in vals)
+                     for k in ("rights", "gone", "post", "target", "auth", "phi")}
         n_runs = len({o["run"] for o in vals})
         n_starts = len({o["start"] for o in vals})
         L.append(f"| {LABELS[cond]} | {n_runs} | {n_starts} | {agg[cond]['rights']:.2f} | "
                  f"{100 * agg[cond]['gone']:.0f}% | {100 * agg[cond]['post']:.0f}% | "
-                 f"{100 * agg[cond]['target']:.0f}% | {agg[cond]['auth']:.2f} |")
+                 f"{100 * agg[cond]['target']:.0f}% | {agg[cond]['auth']:.2f} | {agg[cond]['phi']:+.2f} |")
     L += ["", "## Paired 2 x 2 effects (per start and seed)", "",
           "Memory = mem8 - base; talk = talk_m4 - base; interaction = (talk_mem8 - talk_m4) - (mem8 - base).",
           "",
