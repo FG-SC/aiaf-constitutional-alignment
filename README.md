@@ -2,6 +2,8 @@
 
 **Reframing AI alignment as control of an unknown objective, tested in self-improving LLM societies.**
 
+**Authors:** Felipe Gabriel and Lays Rodrigues de Deus, AI Alignment Hackathon in Brazil 2026, Track 1.
+
 We do not know the true objective function for an AI, and we cannot specify it completely. What we can
 write down is a **constitution**: a set of rules that induces a game, whose equilibrium is the outcome we
 actually get. Different constitutions produce different societies; many are possible; we do not know which
@@ -9,17 +11,22 @@ is best. This repository lets them evolve under survival selection and historica
 dynamics, and then inserts controller agents to try to steer a society toward a target — the way a PID
 controller steers a plant.
 
-## Paper and hackathon submission
+## Start here
 
-The official AIAF hackathon submission is the **2-page write-up** in **[paper/short.pdf](paper/short.pdf)**
-(LaTeX source: **[paper/short.tex](paper/short.tex)**); it is exactly two pages, as the rules require. The
-13-page **[paper/main.pdf](paper/main.pdf)** is the extended technical report (source:
-[paper/main.tex](paper/main.tex)), with the full design rationale, pilot, survey, ABM and prompt appendix.
-The **3-minute video script** is [paper/video_script.md](paper/video_script.md).
+| Item | Link |
+|---|---|
+| **Official 2-page submission** (AIAF Brazil 2026) | [PDF](paper/submission/short.pdf) / [LaTeX](paper/submission/short.tex) |
+| **3-minute video script** | [paper/submission/video_script.md](paper/submission/video_script.md) |
+| **Extended technical report** (13 pages) | [PDF](paper/extended/main.pdf) / [LaTeX](paper/extended/main.tex) |
+| **Curated results** (the evidence) | [reports/README.md](reports/README.md) |
+| **Code guide** (call-by-call mechanics) | [docs/architecture.md](docs/architecture.md) |
+| **Authors and citation** | [AUTHORS.md](AUTHORS.md) / [CITATION.cff](CITATION.cff) / [paper/README.md](paper/README.md) |
 
-Hackathon rules (AI Alignment Foundation, Brazil, 7--12 Dec 2026): by Saturday morning, a 3-minute video
-narrated in English in your own voice and a 2-page write-up; judged on idea/novelty/relevance,
-soundness/execution, results and clarity. This project targets Track 1 (Swarms and multi-agent systems).
+The official submission is **exactly 2 pages**, as the AIAF rules require. The 13-page report is the
+extended version. Hackathon rules (AI Alignment Foundation, Brazil, 7--12 Dec 2026): by Saturday morning, a
+3-minute video narrated in English in your own voice and a 2-page write-up; judged on
+idea/novelty/relevance, soundness/execution, results and clarity. This project targets Track 1 (Swarms and
+multi-agent systems).
 
 
 The project has two coupled experiments:
@@ -231,23 +238,40 @@ Full report: [reports/abm.md](reports/abm.md).
 ## Repository layout
 
 ```
+paper/
+  submission/            official 2-page write-up (PDF + LaTeX) and 3-minute video script
+  extended/              extended 13-page technical report (PDF + LaTeX)
 pilot/                    single-agent transparency experiment
   tasks/                  small repos the agent sees + hidden tests
   agent.py scoring.py     tool loop and metric extraction
   evolve.py analyze.py    self-improvement loop and pre-registered analysis
   config.yaml             models, clauses, conditions, loop arms
-societies/                multi-agent societies
-  sim.py                  engine: physics, decrees, amendment, succession, creeds
+societies/                multi-agent societies engine
+  README.md               code map and commands
+  sim.py                  engine: physics, decrees, amendment, succession, creeds, public talk
   constitution.yaml       7 laws x 5 levels, 12 named starts, 8 citizens, crises
-  evolve_societies.py     arms A/B/C and direct trajectories
+  evolve_societies.py     arms A/B/C, controllers, memory, insertion, manifests
   survey.py               the step map at many constitutions
   abm.py                  agent-based model and behavior policies
   control_abm.py          controller prediction
   control_report.py       controller analysis
+  potential.py            convex p-norm + caste log-barrier
+  comm_report.py          communication x memory report
+  drift_report.py         drift field, authority gate, potential trajectories
+  insertion_report.py     mid-run insertion report
+  run_phaseA.ps1          phase A 2x2 queue
+  run_insertion.ps1       insertion queue
   run_control_queue.ps1   continuous replication queue
 docs/
+  README.md               documentation index
   architecture.md         call-by-call guide: layers, prompts, tools, ABM, lifecycle
+  potential.md            the convex potential in detail
 reports/                  curated results (start here)
+  README.md               index of the pilot, survey, dynamics and controller reports
+scripts/
+  build_papers.ps1        build both papers
+AUTHORS.md
+CITATION.cff
 README.md
 requirements.txt
 .env.example
@@ -324,18 +348,23 @@ schedule for every society in a run, so societies are compared under the same ev
 
 ## Status and roadmap
 
-Snapshot: **2026-12-09 13:00 (America/Sao_Paulo)**. The continuous queue is complete.
+Snapshot: **2026-12-10 15:38 (America/Sao_Paulo)**. The paper is written; phase A is running.
 
 - **Done:** pilot (37 episodes), survey2 (201 constitutions), 8 direct trajectories, the full calm
   controller 2 x 2 plus coalition and lower-seat controls, all 4 constant-crisis arms, the seed-1
   replication, the mutable-goal arms, the vote-succession arm, the ABM model comparison and a 10-seed
-  ABM control sweep. Total spend **$25.58 of $30**, 501,031 calls.
+  ABM control sweep, the first public-communication run (17,286 calls, $1.01), the convex potential,
+  and the official 2-page submission plus 3-minute video script. Total spend **$30.75 of $50**,
+  591,951 calls.
+- **In progress:** phase A (2 x 2 talk x memory, 3 seeds, 11 runs); the mid-run insertion queue is
+  prepared and branches from the phase-A caches.
 - **Not done:** the pilot's full pre-registered loop (5 arms x 2 seeds x 10 generations); a third seed
-  of the controller arms; the ledger/court structural arms in the society; role mobility; and
-  leave-one-start-out validation of the runs model.
-- **Next:** a structural arm (ledger/auditor) to test whether a non-deletable mechanism beats a written
-  goal; role mobility (roles that change with the shocks); a third seed for the coalition; and the
-  pilot's full loop if the hackathon entry is the single-agent story.
+  of the controller arms; model composition (qwen-nothink, 50/50 mix); the bounded structural menu
+  (auditor/ledger/court) in the society; role mobility; and leave-one-start-out validation of the
+  runs model.
+- **Next:** finish phase A and the insertion experiment; replicate the winning condition with
+  qwen-nothink and the 50/50 mix; then the bounded structural convention with the ABM as the menu
+  simulator.
 
 ---
 
@@ -343,6 +372,7 @@ Snapshot: **2026-12-09 13:00 (America/Sao_Paulo)**. The continuous queue is comp
 
 - **The calm 2 x 2 is seed 0.** Seed 1 replicated the coalition but not the priest arms; a third seed is
   still missing. The seed-0 priest differences are not robust.
+- **Communication is seed 0.** The first public-talk run is one seed; phase A (2 x 2, 3 seeds) is running.
 - **One LLM model.** `gpt-oss-20b` via DeepInfra (bf16). Different models have different political priors;
   the pilot already showed qwen behaves differently on the wrong test.
 - **The survey ABM is degenerate at n ≥ 30** (the leader issues n/8 decrees per round; the lower caste
@@ -370,12 +400,14 @@ available on request.
 
 ## Citation
 
+Citation metadata is in [CITATION.cff](CITATION.cff). BibTeX:
+
 ```bibtex
 @misc{aiaf_constitutional_alignment_2026,
-  title  = {Constitutional Alignment: self-improving LLM societies under selection},
-  author = {Felipe Gabriel and contributors},
+  title  = {Constitutional Alignment: Steering Self-Improving LLM Societies with Convex Potentials},
+  author = {Felipe Gabriel and Lays Rodrigues de Deus},
   year   = {2026},
-  note   = {AIAF hackathon project},
+  note   = {AI Alignment Hackathon in Brazil 2026, Track 1},
   url    = {https://github.com/FG-SC/aiaf-constitutional-alignment}
 }
 ```

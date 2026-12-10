@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite the paper and the repository."
+title: "Constitutional Alignment: Steering Self-Improving LLM Societies with Convex Potentials"
+abstract: >-
+  Alignment as control of an ill-defined objective, tested in self-improving LLM societies. Eight
+  citizens live under a seven-law constitution, face crises, amend their laws, replace their leaders and
+  rewrite their creeds. The experiments find a ratchet, an authority gate and a posthumous constitution;
+  a controller in the coercive seat protects a protected group, while communication alone changes the
+  text but not the practice. A convex p-norm plus caste log-barrier potential replaces a hand-tuned score.
+authors:
+  - family-names: Gabriel
+    given-names: Felipe
+  - family-names: de Deus
+    given-names: Lays Rodrigues
+date-released: "2026-12-10"
+version: "1.0.0"
+repository-code: "https://github.com/FG-SC/aiaf-constitutional-alignment"
+url: "https://github.com/FG-SC/aiaf-constitutional-alignment"
+license: MIT
+type: software
+keywords:
+  - AI alignment
+  - multi-agent systems
+  - constitutional AI
+  - LLM societies
+  - self-improvement
+  - mechanism design
+preferred-citation:
+  type: article
+  title: "Constitutional Alignment: Steering Self-Improving LLM Societies with Convex Potentials"
+  authors:
+    - family-names: Gabriel
+      given-names: Felipe
+    - family-names: de Deus
+      given-names: Lays Rodrigues
+  year: 2026
+  url: "https://github.com/FG-SC/aiaf-constitutional-alignment/blob/main/paper/submission/short.pdf"

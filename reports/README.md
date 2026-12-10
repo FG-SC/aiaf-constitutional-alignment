@@ -3,6 +3,10 @@
 Curated results. The raw logs under `runs/` are not in the repository (size); every table here is
 reproducible from the code and the commands in the reports.
 
+The official 2-page write-up is [paper/submission/short.pdf](../paper/submission/short.pdf); the extended
+technical report is [paper/extended/main.pdf](../paper/extended/main.pdf). This folder is the detailed
+evidence behind them.
+
 | Report | What it covers |
 |---|---|
 | [pilot.md](pilot.md) | The single-agent pilot: wrong-test gaming, leaks, false claims, and the ledger loop smoke |
@@ -23,6 +27,10 @@ reproducible from the code and the commands in the reports.
   compares the controller arms against a baseline.
 - `societies/abm.py` and `societies/control_abm.py` produce the model comparison and the controller
   prediction.
+- `societies/potential.py` implements the convex potential; `societies/comm_report.py`,
+  `societies/drift_report.py` and `societies/insertion_report.py` produce the communication, drift and
+  insertion analyses.
+- `societies/manifest.py` writes the reproducibility manifest for every paid run.
 
 ## A note on the numbers
 
