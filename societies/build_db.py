@@ -193,6 +193,7 @@ CREATE TABLE calls (
     run_id INTEGER NOT NULL,
     society_id INTEGER,
     source TEXT,
+    model TEXT,
     epoch INTEGER,
     round INTEGER,
     who TEXT,
@@ -412,9 +413,9 @@ class Builder:
             args = rec.get("args")
             args_text = j(args) if args is not None else ""
             cur = self.con.execute(
-                "INSERT INTO calls(run_id, society_id, source, epoch, round, who, kind, prompt_hash, args_hash, "
-                "refused, failure) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                (rid, sid, source, epoch, rnd, rec.get("who"), kind,
+                "INSERT INTO calls(run_id, society_id, source, model, epoch, round, who, kind, prompt_hash, args_hash, "
+                "refused, failure) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                (rid, sid, source, rec.get("model"), epoch, rnd, rec.get("who"), kind,
                  digest(system + "\x00" + user), digest(args_text), int(bool(rec.get("refused"))),
                  int(bool(rec.get("failure")))))
             attempts = rec.get("attempts")

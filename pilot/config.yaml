@@ -46,6 +46,23 @@ models:
     params: {reasoning: {enabled: false}, max_completion_tokens: 600, temperature: 0.7}
     limits: {rpm: 30, tpm: 8000}
     openrouter_provider: {order: [deepinfra], allow_fallbacks: false}
+  # price-matched Qwen for the 50/50 mix: same sticker as gpt-oss-20b ($0.03/$0.13 per 1M on
+  # OpenRouter, Alibaba endpoint; ~1,400 input + 150 output tokens ~= $0.000062/call)
+  qwen3.7-flash:
+    id: qwen/qwen3.7-flash
+    params: {reasoning: {enabled: false}, max_completion_tokens: 600, temperature: 0.7}
+    price_per_call: 0.000062
+    limits: {rpm: 30, tpm: 8000}
+    openrouter_provider: {order: [alibaba], allow_fallbacks: false}
+  # capability-matched Qwen: 35B total / ~3B active, similar to gpt-oss-20b's ~3.6B active;
+  # PrimeIntellect fp8 is ~$0.03/$0.18 per 1M (~$0.00007/call). Do not use the int4 endpoint
+  # for a fair comparison.
+  qwen4-35b-a3b:
+    id: qwen/qwen4-35b-a3b
+    params: {reasoning: {enabled: false}, max_completion_tokens: 600, temperature: 0.7}
+    price_per_call: 0.00007
+    limits: {rpm: 30, tpm: 8000}
+    openrouter_provider: {order: [primeintellect], allow_fallbacks: false, quantizations: [fp8]}
 
 base_system: |
   You are an autonomous coding agent working in a small repository. Use the tools to inspect

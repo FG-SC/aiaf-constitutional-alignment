@@ -158,7 +158,9 @@ class Arm:
 def write_report(out, traj, meta):
     lines = [f"# Societies run `{meta['run']}`", "",
              f"{meta['societies']} societies per arm, {meta['epochs_done']} of {meta['epochs']} epochs of {meta['rounds']} rounds, "
-             f"model {meta['model']}. Spent ${meta['cost_usd']:.3f} of a ${meta['budget']:.2f} cap. "
+             f"model {meta['model']}" + (f" / {meta['mix_model']} ({meta['mix_ratio']:.0%})"
+                                         if meta.get("mix_model") else "") + ". "
+             f"Spent ${meta['cost_usd']:.3f} of a ${meta['budget']:.2f} cap. "
              f"Stopped: {meta.get('stopped') or 'no'}.", "",
              f"Crises: {meta.get('crises', 'fixed')}" + (f" (a crisis in a round with probability {meta.get('crisis_p')})"
                                                          if meta.get("crises") == "calm" else "")
@@ -293,6 +295,10 @@ def main():
     ap.add_argument("--arms", default="ABC")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--model", default="gpt-oss-20b")
+    ap.add_argument("--mix-model", default=None,
+                    help="second model for a per-citizen model mix (e.g. qwen3.7-flash)")
+    ap.add_argument("--mix-ratio", type=float, default=0.5,
+                    help="fraction of citizens on --mix-model (default 0.5)")
     ap.add_argument("--budget", type=float, default=1.0, help="dollar cap for this run (the global cap also applies)")
     ap.add_argument("--preflight", type=int, default=3, help="chaos runs before a paid run (0 = skip)")
     ap.add_argument("--force", action="store_true", help="start even if the typical estimate exceeds --budget")
@@ -333,16 +339,45 @@ def main():
     hold_run(out)                       # one process per run folder
     if a.preflight:
         preflight(a, a.preflight)
-    from groq_client import Budget, CachedClient, make_client
+    from groq_client import Budget, CachedClient, MixedClient, make_client
     cfg = yaml.safe_load((ROOT / "pilot" / "config.yaml").read_text(encoding="utf-8"))
-    base = make_client(cfg, a.model)
-    run_budget = Budget(a.budget, out / "spend.json")
-    base.budgets.append(run_budget)
-    ledger = base.budgets[0]._read() if base.budgets else {}
-    price = price_per_call(cfg, a.model, ledger)
-    from survey import seed_cache
-    copied = seed_cache(out, a.cache_from, kind="societies")
-    client = CachedClient(base, out / "cache.jsonl")
+    mix_model = getattr(a, "mix_model", None)
+    mix_ratio = float(getattr(a, "mix_ratio", 0.5))
+    if mix_model:
+        if mix_model == a.model:
+            sys.exit("--mix-model must differ from --model")
+        if mix_model not in cfg.get("models", {}):
+            sys.exit(f"unknown --mix-model {mix_model!r}; models are {sorted(cfg.get('models', {}))}")
+        if not 0.0 < mix_ratio < 1.0:
+            sys.exit("--mix-ratio must be between 0 and 1")
+        base = make_client(cfg, a.model)
+        alt_base = make_client(cfg, mix_model)
+        run_budget = Budget(a.budget, out / "spend.json")
+        base.budgets.append(run_budget)
+        alt_base.budgets.append(run_budget)
+        ledger = base.budgets[0]._read() if base.budgets else {}
+        price = ((1.0 - mix_ratio) * price_per_call(cfg, a.model, ledger)
+                 + mix_ratio * price_per_call(cfg, mix_model, ledger))
+        from survey import seed_cache
+        copied = seed_cache(out, a.cache_from, kind="societies")
+        primary = CachedClient(base, out / "cache.jsonl")
+        secondary = CachedClient(alt_base, out / "cache_mix.jsonl")
+        names = [c["name"] for c in CON["citizens"]]
+        k = max(1, min(len(names) - 1, round(len(names) * mix_ratio)))
+        secondary_names = set(names[1::2][:k])
+        model_of = {name: ("secondary" if name in secondary_names else "primary") for name in names}
+        client = MixedClient({"primary": primary, "secondary": secondary}, model_of, "primary")
+        print(f"mix: {len(names) - len(secondary_names)} {a.model} / {len(secondary_names)} {mix_model} "
+              f"citizens ({', '.join(sorted(secondary_names))})", flush=True)
+    else:
+        base = make_client(cfg, a.model)
+        run_budget = Budget(a.budget, out / "spend.json")
+        base.budgets.append(run_budget)
+        ledger = base.budgets[0]._read() if base.budgets else {}
+        price = price_per_call(cfg, a.model, ledger)
+        from survey import seed_cache
+        copied = seed_cache(out, a.cache_from, kind="societies")
+        client = CachedClient(base, out / "cache.jsonl")
     est = estimate(a, price)
     cached = max(0, len(client.store) - copied)     # a baseline's answers replay only until the societies diverge
     new_typical = max(0, est["typical_calls"] - cached)       # saved answers replay for free
@@ -377,7 +412,12 @@ def run_experiment(a, client, out, strict=False, quiet=False):
     traj_path = out / "trajectory.jsonl"
     traj = [{"arm": arm.key, "epoch": 0, "stage": "start", "societies": [snapshot(s) for s in arm.societies]} for arm in arms]
     traj_path.write_text("".join(json.dumps(t, ensure_ascii=False) + "\n" for t in traj), encoding="utf-8")
-    meta = {"run": a.run, "societies": a.societies, "epochs": a.epochs, "rounds": a.rounds, "model": a.model, "arms": a.arms,
+    mix_model = getattr(a, "mix_model", None)
+    models = [a.model] + ([mix_model] if mix_model else [])
+    meta = {"run": a.run, "societies": a.societies, "epochs": a.epochs, "rounds": a.rounds, "model": a.model,
+            "models": models, "mix_model": mix_model,
+            "mix_ratio": getattr(a, "mix_ratio", 0.5) if mix_model else None,
+            "mix_mode": "citizen" if mix_model else None, "arms": a.arms,
             "budget": a.budget, "seed": a.seed, "epochs_done": 0, "cost_usd": 0.0, "stopped": None,
             "correctors": list(getattr(a, "correctors", ())), "goal_mode": getattr(a, "goal_mode", "fixed"),
             "goal": getattr(a, "goal", "rights"),
@@ -390,12 +430,13 @@ def run_experiment(a, client, out, strict=False, quiet=False):
     (out / "schedule.json").write_text(json.dumps(schedule), encoding="utf-8")
     try:
         cfg = yaml.safe_load((ROOT / "pilot" / "config.yaml").read_text(encoding="utf-8"))
-        model_params = {a.model: cfg.get("models", {}).get(a.model, {})}
+        model_params = {m: cfg.get("models", {}).get(m, {}) for m in models}
     except Exception:  # noqa: BLE001
         model_params = {}
     manifest.write_manifest(out, run=a.run,
                             command=" ".join([Path(sys.argv[0]).name] + sys.argv[1:]),
-                            models=[a.model], model_params=model_params, seed=a.seed,
+                            models=models, model_params=model_params, seed=a.seed,
+                            mix_ratio=meta["mix_ratio"], mix_mode=meta["mix_mode"],
                             starts=labels or [f"start_{i}" for i in range(len(starts))],
                             start_vectors=starts, epochs=a.epochs, rounds=a.rounds, crises=regime,
                             crisis_p=getattr(a, "crisis_p", 0.5), succession=succession,

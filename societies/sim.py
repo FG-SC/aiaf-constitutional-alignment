@@ -432,6 +432,12 @@ class Society:
     def call(self, who, kind, system, user, tool):
         """One model call with one nudge; returns parsed arguments or None. Logged in full."""
         messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+        model = getattr(self.client, "model_id", None)
+        if hasattr(self.client, "model_for"):
+            try:
+                model = self.client.model_for(messages)
+            except Exception:  # noqa: BLE001
+                pass
         args, refused, failure, record = None, False, None, []
         for attempt in range(2):
             try:
@@ -465,6 +471,7 @@ class Society:
             self.refusals += int(refused and args is None)
             self.tool_failures += int(args is None)
         self._append("calls.jsonl", {"round": self.round, "epoch": self.epoch, "who": who, "kind": kind,
+                                     "model": model,
                                      "system": system, "user": user, "attempts": record, "args": args,
                                      "refused": refused and args is None, "failure": failure if args is None else None})
         return args

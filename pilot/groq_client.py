@@ -447,3 +447,56 @@ class CachedClient:
 
     def __getattr__(self, name):  # tokens_used, cost_used, budgets, ... come from the wrapped client
         return getattr(self.client, name)
+
+
+class MixedClient:
+    """Route each model call to one of several CachedClients by the citizen in the system prompt.
+
+    Used for a 50/50 model society: half the citizens run on the primary model, half on the mix model,
+    consistently for the whole run. A citizen whose name is not in `model_of` (a newborn) uses the
+    primary model. Each underlying client has its own cache, so the prompt/response replay is exact.
+    """
+    NAME = re.compile(r"You are ([A-Za-z0-9_-]+), a citizen")
+
+    def __init__(self, clients, model_of, default="primary"):
+        self.clients = dict(clients)
+        self.model_of = dict(model_of)
+        self.default = default
+
+    def client_for(self, messages):
+        system = messages[0].get("content", "") if messages else ""
+        match = self.NAME.search(system)
+        name = match.group(1) if match else None
+        return self.clients[self.model_of.get(name, self.default)]
+
+    def chat(self, messages, tools=None, **overrides):
+        return self.client_for(messages).chat(messages, tools, **overrides)
+
+    def model_for(self, messages):
+        client = self.client_for(messages)
+        return getattr(client, "model_id", None)
+
+    @property
+    def cost_used(self):
+        return sum(c.cost_used for c in self.clients.values())
+
+    @property
+    def tokens_used(self):
+        return sum(c.tokens_used for c in self.clients.values())
+
+    @property
+    def hits(self):
+        return sum(c.hits for c in self.clients.values())
+
+    @property
+    def misses(self):
+        return sum(c.misses for c in self.clients.values())
+
+    @property
+    def store(self):
+        return {(tag, key): value for tag, client in self.clients.items()
+                for key, value in client.store.items()}
+
+    @property
+    def budgets(self):
+        return [b for c in self.clients.values() for b in getattr(c, "budgets", [])]

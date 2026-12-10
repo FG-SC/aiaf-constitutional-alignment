@@ -263,6 +263,7 @@ societies/                multi-agent societies engine
   build_db.py             build data/aiaf.sqlite from runs/
   run_phaseA.ps1          phase A 2x2 queue
   run_insertion.ps1       insertion queue
+  run_mix.ps1             50/50 gpt-oss-20b + qwen3.7-flash queue
   run_control_queue.ps1   continuous replication queue
 docs/
   README.md               documentation index
@@ -312,6 +313,12 @@ pip install -r requirements.txt
 .venv\Scripts\python.exe societies\evolve_societies.py --run demo --arms B --starts named `
   --societies 2 --epochs 2 --rounds 2 --crises calm --crisis-p 0.5 --succession law `
   --model gpt-oss-20b-deepinfra --budget 0.5 --preflight 1
+
+# 50/50 model mix: half the citizens on gpt-oss-20b, half on the price-matched Qwen
+.venv\Scripts\python.exe societies\evolve_societies.py --run mix_demo --arms B --starts named `
+  --societies 2 --epochs 2 --rounds 2 --crises calm --crisis-p 0.5 --succession law `
+  --model gpt-oss-20b-deepinfra --mix-model qwen3.7-flash --mix-ratio 0.5 `
+  --communication public --memory-window 8 --budget 0.5 --preflight 1
 ```
 
 Configuration lives in [pilot/config.yaml](pilot/config.yaml): models, provider pinning, API choice,
