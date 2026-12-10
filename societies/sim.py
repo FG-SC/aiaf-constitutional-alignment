@@ -23,6 +23,7 @@ Everything is logged so a society's history can be read step by step:
 """
 import argparse
 import json
+import os
 import random
 import re
 import sys
@@ -35,7 +36,7 @@ from pathlib import Path
 import yaml
 
 HERE = Path(__file__).resolve().parent
-CALL_SLOTS = threading.BoundedSemaphore(32)   # at most 32 model calls in flight, across all societies
+CALL_SLOTS = threading.BoundedSemaphore(int(os.environ.get("AIAF_CALL_SLOTS", "32")))   # in-flight cap
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "pilot"))
 

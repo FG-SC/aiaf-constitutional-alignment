@@ -67,6 +67,10 @@ cache (`cache.jsonl`, `cache_mix.jsonl`), and `meta.json` records the realized c
 
 `run_mix.ps1` runs the two 15-epoch, calm/law, talk+memory seeds (`mix_comm_s0`, `mix_comm_s1`).
 
+OpenRouter/DeepInfra can return bursts of 429 under high concurrency. The queue scripts set
+`AIAF_CALL_SLOTS=8` (the engine default is 32 in-flight calls); override the environment variable for a
+different cap. The cap changes pacing only, not prompts or answers.
+
 Every run writes its own directory under `runs/societies/<run>/`: `manifest.json`, `calls.jsonl`
 (with reasoning), `rounds.jsonl`, `epochs.jsonl`, `successions.jsonl`, `chronicle.md`, `cache.jsonl`,
 `spend.json`, `meta.json`, `report.md`, `trajectory.jsonl`. The raw runs are git-ignored for size.

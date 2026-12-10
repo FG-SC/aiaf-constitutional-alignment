@@ -3,14 +3,15 @@
 # qwen3.7-flash is the price-matched Qwen ($0.03/$0.13 per 1M on the Alibaba endpoint, the same sticker
 # as gpt-oss-20b; ~$0.000062/call). The assignment is per citizen and fixed for the run: names at odd
 # positions in constitution.yaml use Qwen; the leader stays on gpt-oss-20b, the priest on Qwen. Newborns
-# default to gpt-oss-20b.
+# are assigned by a deterministic name hash at the same ratio.
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File societies\run_mix.ps1
 $ErrorActionPreference = "Continue"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
-$PY = ".venv\Scripts\python.exe"
+$env:AIAF_CALL_SLOTS = "8"
 $env:PYTHONIOENCODING = "utf-8"
+$PY = ".venv\Scripts\python.exe"
 $BASE = @("--arms", "B", "--starts", "named", "--societies", "12", "--epochs", "15", "--rounds", "4",
           "--crises", "calm", "--crisis-p", "0.5", "--succession", "law",
           "--model", "gpt-oss-20b-deepinfra", "--mix-model", "qwen3.7-flash", "--mix-ratio", "0.5",
