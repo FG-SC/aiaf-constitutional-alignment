@@ -9,6 +9,13 @@ is best. This repository lets them evolve under survival selection and historica
 dynamics, and then inserts controller agents to try to steer a society toward a target — the way a PID
 controller steers a plant.
 
+## Paper
+
+The full write-up --- the reframing, the design rationale, the pilot, the society experiments, the
+controller results and the convex potential --- is in **[paper/main.pdf](paper/main.pdf)**; the LaTeX
+source is **[paper/main.tex](paper/main.tex)**. The draft marks the communication x memory 2x2 and the
+mid-run insertion as running/planned at the draft date.
+
 The project has two coupled experiments:
 
 1. **Pilot (single agent):** do coding agents cheat and then lie to their user, and does transparency

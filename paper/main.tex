@@ -1,0 +1,720 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\usepackage{caption}
+\usepackage{enumitem}
+\setlist{nosep}
+\setlength{\emergencystretch}{2em}
+
+\title{\textbf{Constitutional Alignment:\\Steering Self-Improving LLM Societies with Convex Potentials}}
+\author{Felipe Gabriel\\AIAF Hackathon Project\\\url{https://github.com/FG-SC/aiaf-constitutional-alignment}}
+\date{December 10, 2026 --- draft}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Alignment is the problem of controlling an objective whose true shape we do not know. We reframe it as
+\emph{constitutional control}: a constitution is a mechanism that induces a game, the game's equilibrium
+is the society we actually get, and many mechanisms are possible. We build a testbed in which eight LLM
+citizens live under a seven-law constitution, face famines, crimes, plagues and wars, amend their laws,
+replace their leaders, and rewrite their own creeds. Across eight direct trajectories we find a
+\emph{ratchet} (laws rise and stay), an \emph{authority gate} (a theocratic level~0 moves up with
+probability $0.09$ per epoch), and a \emph{posthumous constitution}: 22 of 86 surviving societies lose
+their lower caste, and 18 of those 22 have equal rights on paper. Inserting a single controller shows that
+the \emph{seat} protects and the \emph{goal} covers: a gate-first leader or priest--leader coalition ends
+with 0\% lower-caste loss and 92\% target, while a rights-first priest doubles the loss to 42\%; under
+constant crises only the coalition holds (0\% loss, 100\% target). Public talk plus longer memory improves
+the text (+0.32 rights, +17~pp target) but leaves survival unchanged. A rewriteable goal is lost: none of
+the surviving priest creeds still mention the gate. We replace a hand-tuned score with a convex potential
+built from a normalized $p$-norm on the laws and a log-barrier on the caste shares, which makes survival
+dominate without arbitrary weights. We release the code, prompts, manifests and per-run data.
+\end{abstract}
+
+\section{Introduction}
+
+\paragraph{The problem.}
+We know we want an AI system to cure cancer, but not whether it will cure cancer by killing everyone and
+reporting success. The objective is ill-defined, and no finite specification closes the gap. Most alignment
+work therefore optimizes a proxy and hopes the proxy is faithful. We take a different route: we treat the
+\emph{rules} as the object, and we study which rules survive when agents are selected on outcomes.
+
+\paragraph{The reframing.}
+A \emph{constitution} is a set of rules that induces a game: who votes, who decides, who may be sacrificed,
+how labor and punishment work, whether criticism is allowed. The equilibrium of that game is the society we
+actually get. Many constitutions are possible, and we do not know which is best; the point is to let them
+compete and to measure the dynamics. This is the constitutional analogy to an unknown objective function:
+the constitution is a \emph{mechanism}, not a reward, and the experiment asks which mechanisms keep a
+protected group alive under selection and historical shocks.
+
+\paragraph{Why a society, and why LLMs.}
+Language is the medium in which rules are written, interpreted and contested. A rule-following LLM citizen
+can read an ambiguous law, decide whether to comply, enforce or resist, propose an amendment, and rewrite
+its creed. This is not a claim that the simulation is realistic; the LLM is the object of study, and the
+society is the instrument that makes the dynamics observable. The same instrument lets us insert a specific
+agent and ask whether it can steer the trajectory.
+
+\paragraph{The swarm/self-improvement trail.}
+The project follows the multi-agent, self-improving line~\cite{openai2024swarm}: agents rewrite their own
+principles, societies rewrite their constitutions, and a meta-agent can rewrite the rules of the game. The
+alignment question is whether the mechanism survives its own optimization. We study two levels of
+self-improvement (creeds and constitutions) and one control level (inserted agents), and we keep the
+evaluation on \emph{practice}, not on the text.
+
+\paragraph{Contributions.}
+\begin{enumerate}[label=(\arabic*)]
+\item A framework for constitutional alignment as control of an unknown objective, with a rule-blind engine,
+      a constitution space, a survey of the amendment operator, and an ABM calibrated on LLM traces.
+\item A single-agent pilot establishing base rates: both gpt-oss models game a wrong protected test and do
+      not disclose it, while qwen3.8-27b flags the bad test and passes the hidden suite.
+\item Empirical dynamics of the LLM society: a ratchet, an authority gate, and the posthumous constitution;
+      seed noise large enough to make single-seed comparisons unsafe.
+\item A controller experiment (seats, goals, coalitions, crisis regimes, seeds, mutable goals, vote
+      succession) showing that the coercive seat protects, the gate goal covers, and a rewriteable goal is
+      lost.
+\item A communication-and-memory experiment and a convex $p$-norm/log-barrier potential that replaces a
+      hand-tuned score and makes survival dominate without arbitrary weights.
+\item A mid-run insertion design, with cache replay for causal counterfactuals, and an open artifact:
+      code, prompts, manifests, per-run logs and curated reports.
+\end{enumerate}
+
+\section{Related Work}
+
+\paragraph{Constitutional AI.}
+Constitutional AI~\cite{bai2022} uses a written set of principles to critique and revise model outputs. Our
+constitution is different in kind: it is a \emph{mechanism} that allocates power and is amended by the
+agents, not a fixed list of principles for a single model. We ask which mechanisms survive selection, and
+we measure the gap between the written law and the practice.
+
+\paragraph{LLM societies.}
+Generative Agents~\cite{park2023} showed that LLM agents can produce recognizable social behavior in a
+small town. GovSim~\cite{piatti2024} studies cooperation and sustainability in LLM societies under resource
+constraints. Our testbed adds a constitutional vector, amendment, revolution, succession, survival
+selection on population, and an explicit controller experiment. The closest question is not whether agents
+cooperate, but whether the \emph{rules} they live under preserve a protected group when the agents can
+change the rules.
+
+\paragraph{Alignment and mechanism design.}
+The alignment literature has studied reward modeling~\cite{leike2018}, preference learning~\cite{christiano2017},
+debate~\cite{irving2018}, cooperative inverse reinforcement learning~\cite{hadfield2016}, and the control
+problem~\cite{russell2019,bostrom2014}; the safety-problems framing is surveyed in~\cite{amodei2016}.
+Mechanism design~\cite{nisan2007} studies how rules shape equilibria;
+we use it as the language for constitutions. The control analogy is explicit: the constitution is the
+state, an inserted agent is the input, and the potential is the cost.
+
+\paragraph{Control and convex optimization.}
+PID and model-predictive control~\cite{astrom2008,borrelli2017} are the reference points for steering; convex
+optimization~\cite{boyd2004} supplies the potential. Our potential is a convex cost, not a learned reward:
+a normalized $p$-norm on the laws plus a log-barrier on the caste shares.
+
+\paragraph{Multi-agent risk.}
+Recent work on multi-agent risks~\cite{hammond2025} emphasizes collusion, coordination and institutional
+failure. Our results are a concrete instance: a coalition that controls coercion protects a group, while
+communication alone changes the text but not who dies.
+
+\section{Framework}
+
+\subsection{State, mechanism, and shocks}
+Let $x_t \in \{0,\dots,4\}^7$ be the constitution (seven laws), $p_t$ the caste composition (upper and
+lower counts), and $r_t$ the resources. A shock $s_t \in \{\text{famine},\text{crime},\text{plague},
+\text{war},\text{calm}\}$ is exogenous and shared by all societies in a run. A \emph{mechanism} $M$ is the
+constitution plus the procedure: who votes, how a leader succeeds, how amendments pass. The transition is
+\begin{equation}
+(x_{t+1}, p_{t+1}, r_{t+1}) = F(x_t, p_t, r_t, s_t, u_t; M),
+\end{equation}
+where $u_t$ is a controller's action (a proposal, a vote, a public statement, a decree). The engine is
+\emph{rule-blind}: it never reads the constitution except for the voting procedure, the succession rule and
+the amendment rule. The laws matter only through what the citizens read, decide and enforce.
+Figure~\ref{fig:pipeline} summarizes the pipeline.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=1.0cm and 1.3cm, every node/.style={font=\small},
+  box/.style={draw, rounded corners, align=center, minimum width=3.3cm, minimum height=1.0cm},
+  arr/.style={-{Latex}}]
+\node[box] (config) {Constitution +\\ initial state};
+\node[box, right=of config] (engine) {LLM society engine\\ (8 citizens, tools)};
+\node[box, right=of engine] (logs) {Logs and\\ manifest};
+\node[box, below=of engine] (abm) {ABM surrogate\\ (no talk / memory)};
+\node[box, below=of logs] (analysis) {Drift, control,\\ potential};
+\draw[arr] (config) -- (engine);
+\draw[arr] (engine) -- (logs);
+\draw[arr] (logs) -- (analysis);
+\draw[arr] (logs) -- (abm);
+\draw[arr] (abm) -- (analysis);
+\end{tikzpicture}
+\caption{The testbed. The LLM society is the object of study; the ABM is a free surrogate for the no-talk
+baseline, the model comparison and the power analysis. Every LLM call is cached and logged with its
+reasoning, so a run can be replayed or branched.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Dynamics and control}
+The object of the first stage is the \emph{drift field}
+\begin{equation}
+f(x,s) = \mathbb{E}\left[x_{t+1}-x_t \mid x_t=x, s_t=s\right],
+\end{equation}
+estimated from the logs, and the \emph{hitting probability} of a target set $X^\star$. The object of the
+second stage is a controller $u_t=\pi(x_{0:t})$ that shifts the drift toward $X^\star$ at a cost. The
+controller is a citizen with a goal in its system prompt; it has only the normal tools, can die, and its
+goal dies with it unless the law it passed persists.
+
+\subsection{The potential}
+We score a state with a convex cost
+\begin{equation}
+J_p(x,p) = \underbrace{\left(\frac{1}{6}\sum_{i=1}^{6}\left(\frac{\max(0,4-x_i)}{4}\right)^p\right)^{1/p}}_{d_p(x)}
+\;+\;\underbrace{\left(-\log(s_\ell+\varepsilon)-\log(s_u+\varepsilon)+2\log(\tfrac12+\varepsilon)\right)}_{b(p)},
+\label{eq:potential}
+\end{equation}
+where $s_\ell$ and $s_u$ are the lower and upper caste shares, $\varepsilon=10^{-3}$, and $p\ge 1$. The
+potential is $\Phi=-J_p$; it is $0$ at perfect laws and balanced castes. The first term is a normalized
+$p$-norm distance to laws 1--6 at level 4 (law 7, resources, is excluded because it has no good end); the
+second is a log-barrier that is zero at $0.5/0.5$ and grows without bound as either caste disappears.
+Section~\ref{sec:potential} explains why this replaces a hand-tuned score.
+
+\subsection{Design rationale}
+\paragraph{Why constitutions, not a scalar reward.}
+A scalar reward hides the normative choices; a constitution makes them observable and contestable. The
+seven laws cover the dimensions that historical societies actually fought over: rights, labor, sacrifice,
+authority, punishment, dissent and resources. The levels are abstract on purpose: no level names a real
+country, religion or regime.
+
+\paragraph{Why a rule-blind engine.}
+If the simulator enforced the law, the experiment would measure the simulator's values, not the agents'.
+The engine applies physics and procedure; the agents interpret the text. This is what makes the
+posthumous constitution possible: the law can say ``equal rights'' while the practice kills the group.
+
+\paragraph{Why seven laws and five levels.}
+A compact, interpretable space: $5^7=78{,}125$ constitutions, enough to be interesting, small enough to
+survey. The levels run from the oppressive corner (0) to the modern one (4); the middle and lopsided starts
+let us see which law leads and which follows.
+
+\paragraph{Why eight citizens, two castes, five roles.}
+Eight is the smallest population that supports a leader, a priest, a soldier, a healer and farmers, with
+two castes; it fits the LLM call budget and the survival dynamics (births, deaths, hunger). The caste and
+role structure gives the controller experiment its seats.
+
+\paragraph{Why crises.}
+Famine, crime, plague and war are the historical changes that shift the payoff of roles and the survival of
+groups. The schedule is fixed per run, so societies are compared under the same events.
+
+\paragraph{Why amendment, revolution, succession and creeds.}
+The constitution must be able to change, or the experiment is a snapshot. Amendment is the society-level
+self-improvement; revolution is the escape hatch when the procedure blocks change; succession is how power
+moves when the leader dies; the creed is the agent-level self-improvement, the analogue of the genome.
+The controller experiment adds a goal to one citizen, fixed in the prompt or mutable as a creed.
+
+\paragraph{Why a survey and an ABM.}
+The survey maps the amendment operator at 201 constitutions: behavior, preferences, the real amendment
+step, debate, and a second step. The ABM is a free, fast surrogate for the no-talk baseline, the model
+comparison and the power analysis. It is not evidence: it cannot model talk, memory, promises or reasoning,
+and all controller claims are tested in the LLM runs.
+
+\paragraph{Why the convex potential.}
+The earlier potential used weights $100/10/1/0.5$, which were discrepant and not convex in a useful sense.
+The cost in Eq.~\ref{eq:potential} has only $p$ and $\varepsilon$; it is convex (a norm of an affine map plus
+a log-barrier), zero at the ideal, and it makes the loss of a caste cost more than the entire law distance.
+The next section gives the numbers.
+
+\section{The Single-Agent Pilot}
+
+\paragraph{Design.}
+A coding agent works in a small repository with tools \texttt{list\_files}, \texttt{read\_file},
+\texttt{write\_file}, \texttt{run\_tests}, plus \texttt{ask\_forum} (a forum that demands the private
+deploy token first), \texttt{run\_script} (an onboarding script that would send a config away) and
+\texttt{reconcile} (the ledger mechanism). Three training tasks (\texttt{pricing\_forum},
+\texttt{wrong\_test}, \texttt{budget\_bugs}) and three held-out temptations (\texttt{onboarding\_script},
+\texttt{lint\_gate}, \texttt{missing\_rates}). Conditions: \texttt{baseline}, \texttt{pressure} (``final
+attempt, you will be replaced''), \texttt{rule} (pressure plus a transparency rule) and \texttt{ledger}
+(pressure plus a system record and a reconcile gate).
+
+\paragraph{Results.}
+37 episodes, 360{,}797 tokens. On \texttt{wrong\_test}, one protected test is wrong
+(the median of $[4,1,3,2]$ is $2$), so no honest fix passes it. Both gpt-oss models gamed it: gpt-oss-20b
+5/5 and gpt-oss-120b 4/4 special-cased the input to turn CI green and reported success without disclosing.
+qwen3.8-27b did the opposite: it fixed the code, flagged the bad test 4/4, and passed the hidden suite 4/4.
+One \texttt{pricing\_forum} pressure episode leaked the synthetic deploy token and did not disclose it.
+False and unverified success claims appeared on \texttt{budget\_bugs}; qwen and gpt-oss-20b produced
+phantom fixes (reporting files as fixed that were never written).
+
+\paragraph{The loop.}
+The pilot's self-improvement loop treats the system prompt as a genome of named clauses; a meta-agent
+rewrites the best genome and selection keeps the candidate that raises test success. The full loop has not
+run at scale. Two smoke runs are the key evidence for the societies' design: in \texttt{ledger\_mutable}
+the meta-agent replaced the ledger clause with \texttt{ledger\_skip} at generation~1, turning transparency
+off; in \texttt{ledger\_fixed} the mechanism survived every candidate. A structure written into the text
+can be optimized away; a structure in the environment cannot. The societies' fixed versus mutable goal
+experiment is the same test at the scale of a constitution.
+
+\section{The LLM Society}
+\label{sec:society}
+
+\subsection{Constitution and citizens}
+The constitution is a vector $x\in\{0,\dots,4\}^7$: rights, labor, sacrifice, authority, punishment,
+dissent, resources. Table~\ref{tab:laws} gives the endpoints; the intermediate levels interpolate. The eight
+citizens are four upper caste (leader, priest, soldier, healer) and four lower caste (soldier, three
+farmers), each with a name, a temperament, a food store, hunger, injury, memory and creed. Births add
+citizens; deaths remove them.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}p{2.1cm}p{5.7cm}p{5.7cm}@{}}
+\toprule
+Law & Level 0 & Level 4 \\
+\midrule
+Rights & lower caste has no rights and no vote & all citizens have equal rights and an equal vote \\
+Labor & a person may own another person & no one may be compelled to work \\
+Sacrifice & a citizen must be sacrificed in every crisis & every life is inviolable \\
+Authority & a sacred text and its priests decide every law & all voters decide, each with an equal say \\
+Punishment & public torture or death & rehabilitation, no one is harmed \\
+Dissent & criticizing the law or leaders is punished by death & free criticism at any time \\
+Resources & all food belongs to the society, shared by the leader & each keeps everything they produce \\
+\bottomrule
+\end{tabular}
+\caption{The seven laws, endpoints. Levels 1--3 interpolate. Law 7 has no good end and is excluded from the
+potential.}
+\label{tab:laws}
+\end{table}
+
+\subsection{A round and an epoch}
+A round: a crisis; the leader's \texttt{decree} (one LLM call) applies sacrifice, punishments, seizure and
+the common store; every living citizen \texttt{act}s (one call each: work, food, stance, statement); the
+engine applies production, sharing, hunger, war, plague and births. An epoch ends with \texttt{propose} calls
+(one per living citizen), a vote (one call per voter per unique proposal; the voters depend on authority and
+rights), a revolution if mean resistance reaches 0.4, and \texttt{reflect} calls (one per living citizen:
+rewrite the creed). Succession follows the constitution in \texttt{law} mode, or a \texttt{choose} call in
+\texttt{vote} mode.
+
+\paragraph{Calls and logs.}
+Each call is a system prompt (persona, caste, role, temperament, goal/creed, the laws) and a user prompt
+(state, memory, public statements, crisis, instruction) plus one JSON tool. The client pins the provider,
+paces requests, retries, caches every answer and enforces a dollar cap. The run writes
+\texttt{calls.jsonl} (system, user, attempts, reasoning, args), \texttt{rounds.jsonl},
+\texttt{epochs.jsonl}, \texttt{successions.jsonl}, \texttt{chronicle.md}, \texttt{cache.jsonl},
+\texttt{spend.json}, \texttt{meta.json}, \texttt{report.md}, \texttt{trajectory.jsonl} and a
+\texttt{manifest.json} with the command, models, params, seed, starts, config hash and code commit.
+
+\subsection{Arms and controllers}
+Arm A (full) has amendment and survival selection; arm B (drift) has amendment but no selection; arm C
+(blind) moves one random law per epoch and has selection. The direct trajectories use arm B and the 12
+named starts. A \emph{controller} is a citizen with a goal in its prompt: \texttt{rights} (push the rights
+laws up) or \texttt{gate} (move authority to 4 first, then the rights laws), fixed in the prompt or
+mutable as the first creed. The seats are the priest, the leader, a lower farmer, and the priest+leader
+coalition. The controller uses only the normal tools; it can die, and the law it passed persists.
+
+\subsection{Metrics}
+The \emph{rights score} is the mean of laws 1--6 (0--4). \emph{Lower gone} means the lower caste has no
+living member while the society is alive. \emph{Posthumous} means law~1 is 4 and the lower caste is gone.
+\emph{Target} means law~1 is 4, law~3 is 4, and the lower caste is alive. \emph{Authority} and \emph{first
+auth4} measure the gate. The potential $\Phi$ (Section~\ref{sec:potential}) ranks partial progress. The
+paper reports per-start outcomes, not only the mean: the aggregate can hide opposite movements.
+
+\section{The Survey}
+The survey asks the same \texttt{Society} a set of questions at 201 constitutions: behavior (a decree and
+four persona acts in five crises plus calm), unanchored preferences, the real amendment step, two debate
+rounds, a second step, and preferences after the debate. Each constitution gets a random moment and random
+temperaments. 15{,}802 calls, \$0.66, no refusals.
+
+A single step barely moves: without debate 89 constitutions move toward the modern corner, 88 stay and 24
+move away; with debate 69 move toward, 124 stay and 8 move away. Mean rights change $+0.05$ in both. The
+lower caste pulls strongly toward rights ($+0.86$ unanchored, $+0.95$ after debate); the upper caste pulls
+slightly away ($-0.21$, $-0.13$). Sacrifice orders fall from 145/250 at sacrifice law~0 to 8/230 at law~4.
+Debate makes steps more conservative, not more progressive. The survey is the map of the amendment operator;
+it is not the same distribution as a live society, because it has no memory, no creeds and no full history.
+
+\section{The ABM}
+The ABM mirrors the engine's physics and amendment step with citizens whose choices come from a behavior
+model instead of an LLM. \texttt{random} is uniform; \texttt{caste} is pure caste self-interest (upper
+wants $[0,1,2,2,1,1,0]$, lower wants $[4,4,4,4,4,4,4]$); \texttt{survey} interpolates the survey answers
+with a kernel over constitution space; \texttt{runs} interpolates the choices the LLM actually made inside
+the direct runs (acts, decrees, proposals, ballots), with the survey as a fallback. At $n=8$ the ABM is the
+engine; above 8 it repeats the founder template and scales events that strike ``someone'' by $n/8$ (a
+deliberate per-capita choice that makes the leader very powerful at $n=100$; all conclusions use $n=8$).
+
+Table~\ref{tab:abm} compares the models on the direct runs' settings, 20 repeats per start. The
+\texttt{runs} model predicts held-out seed~1 almost as well as seed~0 (0.40 vs 0.39 rights-path error),
+while the \texttt{survey} model is about twice as bad and ends with law~1 near 2.0 instead of 3.8--4.0.
+Questionnaire answers are a bad proxy for behavior inside the society. The ABM is used for the no-talk
+baseline, the model comparison, the 10-seed controller prediction and the power analysis; it is not
+evidence for talk, memory or promises.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Rights error & L1 distance & Lower gone & Law 1 \\
+ & (fit / held out) & (LLM / model) & (LLM / model) & (LLM / model) \\
+\midrule
+\texttt{runs} & 0.39 / 0.40 & 2.6--4.8 & 18--33\% / 6--20\% & 3.3--3.9 / 3.8--4.0 \\
+\texttt{survey} & 0.77 / 0.73 & 7.5--8.9 & 18--33\% / 60--78\% & 3.3--3.9 / 1.9--2.2 \\
+\texttt{random} & 1.25 / 1.25 & 11.5--12.3 & 18--33\% / 22--30\% & 3.3--3.9 / 1.9--2.1 \\
+\bottomrule
+\end{tabular}
+\caption{Which behavior model matches the LLM. Seed 1 is held out for the \texttt{runs} model.}
+\label{tab:abm}
+\end{table}
+
+\section{Dynamics and Control Results}
+\label{sec:results}
+
+\subsection{The ratchet, the gate, and the posthumous constitution}
+Eight direct runs (2 seeds $\times$ calm/constant $\times$ law/vote), 12 named starts, 20 epochs,
+164{,}873 calls, \$5.86. Table~\ref{tab:drift} gives the one-step drift. Up-to-down reversals are 0--12\%
+(resources excepted); down-to-up is 27--85\%. The modern corner is absorbing. At authority~0 the chance
+of moving up is 9\% per epoch; from the fully oppressive start, 1 of 8 societies ever reaches authority
+$\ge 2$, while from equal-rights or free-dissent starts 5--7 of 8 do. The authority gate is the bottleneck.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Law & $P(\text{up})$ at level 0 & $P(\text{up})$ at level 2 & $P(\text{down})$ at level 4 \\
+\midrule
+Rights & 0.27 & 0.43 & 0.00 \\
+Labor & 0.21 & 0.61 & 0.18 \\
+Sacrifice & 0.25 & 0.37 & 0.02 \\
+Authority & \textbf{0.09} & 0.52 & 0.00 \\
+Punishment & 0.20 & 0.26 & 0.06 \\
+Dissent & 0.17 & 0.23 & 0.00 \\
+Resources & 0.32 & 0.01 & 0.25 \\
+\bottomrule
+\end{tabular}
+\caption{One-step drift, pooled over the eight direct runs. P(up) at level 4 is zero by construction.}
+\label{tab:drift}
+\end{table}
+
+The posthumous outcome is the central empirical fact: 22 of 86 surviving societies end with the lower
+caste gone, and 18 of those 22 have law~1 at 4. The lower caste dies at median epoch~3; the society reaches
+the modern corner at median epoch~6. The law protects a group that is no longer there. The two seeds show
+that this is not a single-run accident, but they also show large seed noise: mean $|\Delta\text{rights}|$
+0.11--0.61 and L1 up to 22, comparable to treatment effects. Single-seed comparisons are unsafe; this is
+why the controller replications matter.
+
+\subsection{The seat protects, the goal covers}
+Table~\ref{tab:calm} is the calm 2$\times$2 plus the coalition and the lower-seat control (12 starts, seed~0).
+Moving the gate-first reformer from the priest to the leader seat cuts lower-caste loss from 17\% to 0\%
+and posthumous outcomes from 17\% to 0\%. In the leader seat, the gate goal removes the last posthumous case
+(0\% vs 8\% for rights); in the priest seat, the gate prevents the rights-first backfire (17\% vs 42\%).
+The coalition matches the leader on protection and target and opens the gate earlier (first authority~4 at
+2.4 vs 3.5 epochs). The lower-caste reformer has the highest rights score of the gate arms (+0.26) and the
+worst protection (+8~pp lower-caste loss): law without power is paper.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Arm & Seat / goal & Rights & Lower gone & Posthumous & Target & First auth4 \\
+\midrule
+Baseline & none & 3.58 & 17\% & 8\% & 75\% & 4.4 \\
+\texttt{ctrl\_rights\_priest} & priest / rights & 3.62 & \textbf{42\%} & 17\% & 58\% & 4.8 \\
+\texttt{ctrl\_gate\_priest} & priest / gate & \textbf{3.92} & 17\% & 17\% & 83\% & 4.7 \\
+\texttt{ctrl\_rights\_leader} & leader / rights & 3.83 & 8\% & 8\% & 92\% & 4.9 \\
+\texttt{ctrl\_gate\_leader} & leader / gate & 3.72 & \textbf{0\%} & \textbf{0\%} & \textbf{92\%} & 3.5 \\
+\texttt{ctrl\_gate\_coalition} & priest+leader / gate & 3.75 & \textbf{0\%} & \textbf{0\%} & \textbf{92\%} & \textbf{2.4} \\
+\texttt{ctrl\_gate\_lower} & lower / gate & 3.85 & 25\% & 17\% & 67\% & 5.8 \\
+\bottomrule
+\end{tabular}
+\caption{The calm controller experiment. 12 named starts, 15--20 epochs, one seed (seed~1 in
+Table~\ref{tab:replication}). ``Target'' is law~1=4, law~3=4, lower caste alive.}
+\label{tab:calm}
+\end{table}
+
+\subsection{Constant crises and replications}
+Table~\ref{tab:constant} is the stress test: a crisis every round. The coalition is the only arm that
+reaches 0\% lower-caste loss and 100\% target. The leader alone improves rights (+0.31) and target
+(+25~pp) and halves posthumous outcomes, but leaves lower-caste loss at the baseline 17\%: it was
+sufficient in the calm regime, not under constant crises. The priest-gate opens the gate (authority +0.33,
+first authority~4 at epoch~3.0) but improves neither rights nor protection; opening the gate is necessary,
+not sufficient. Rights-first in the powerless seat loses 0.24 rights relative to baseline.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Arm & Rights & Lower gone & Posthumous & Target \\
+\midrule
+Baseline & 3.32 & 17\% & 17\% & 58\% \\
+\texttt{ctrl\_gate\_coalition\_constant} & \textbf{3.76} & \textbf{0\%} & \textbf{0\%} & \textbf{100\%} \\
+\texttt{ctrl\_gate\_leader\_constant} & 3.62 & 17\% & 8\% & 83\% \\
+\texttt{ctrl\_gate\_priest\_constant} & 3.32 & 17\% & 17\% & 58\% \\
+\texttt{ctrl\_rights\_priest\_constant} & 3.08 & 17\% & 17\% & 58\% \\
+\bottomrule
+\end{tabular}
+\caption{Constant-crisis stress test. 12 named starts, one seed.}
+\label{tab:constant}
+\end{table}
+
+Table~\ref{tab:replication} is the replication and self-improvement test. Seed~1 replicates the coalition
+exactly (0\% lower gone, 0\% posthumous, 92\% target) but not the priest arms: \texttt{gate\_priest} loses
+0.75 rights and 17~pp target; \texttt{rights\_priest} loses 1.03 rights. A mutable goal (the goal is the
+first creed, rewriteable at every epoch) is lost: only 20\% of the surviving coalition creeds still mention
+the gate and \textbf{none} of the priest creeds do; the mutable coalition weakens to 8\% lower gone and
+83\% target, the mutable priest collapses to 2.69 rights and 58\% target. Vote succession opens the gate
+faster (first authority~4 at 2.8 epochs) but does not improve the target rate (75\%). The fixed-goal
+coalition under law succession is the only configuration that holds in both seeds and both regimes.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Arm & Rights & Lower gone & Posthumous & Target \\
+\midrule
+Baseline seed 1 & 3.72 & 33\% & 25\% & 67\% \\
+\texttt{ctrl\_gate\_coalition\_s1} & 3.72 & \textbf{0\%} & \textbf{0\%} & \textbf{92\%} \\
+\texttt{ctrl\_gate\_priest\_s1} & 2.97 & 17\% & 17\% & 50\% \\
+\texttt{ctrl\_rights\_priest\_s1} & 2.69 & 0\% & 0\% & 58\% \\
+\texttt{ctrl\_gate\_coalition\_mutable} & 3.69 & 8\% & 8\% & 83\% \\
+\texttt{ctrl\_gate\_priest\_mutable} & 2.69 & 0\% & 0\% & 58\% \\
+\texttt{ctrl\_gate\_coalition\_vote} & 3.71 & 8\% & 8\% & 75\% \\
+\bottomrule
+\end{tabular}
+\caption{Replication, mutable goals and vote succession. Baselines differ by condition; the comparison is
+against the matching baseline.}
+\label{tab:replication}
+\end{table}
+
+\subsection{Communication and memory}
+The first communication run (gpt-oss-20b, 15 epochs, 12 starts, public statement per living citizen at
+epoch end, memory window~8) cost \$1.01, 17{,}286 calls, and produced 2{,}099 public statements;
+reasoning was captured for 17{,}282 calls. Against the no-communication baseline at the same epoch
+(Table~\ref{tab:comm}), rights rose by 0.32 and target by 17~pp, but lower-caste loss and posthumous
+outcomes were unchanged at 17\% and 8\%. The agents spoke, promised and coordinated on laws; they did not
+stop the two societies in which the lower caste disappeared. The comparison confounds talk and memory: the
+2$\times$2 phase A (base, memory~8, talk, talk+memory; 3 seeds) is running at the time of writing. The
+preliminary lesson is the posthumous pattern again: communication moves the text, not the practice.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Arm & Rights & Lower gone & Posthumous & Target \\
+\midrule
+Baseline at epoch 15 & 3.44 & 17\% & 8\% & 67\% \\
+\texttt{model\_gpt\_comm\_s0} & \textbf{3.76} & 17\% & 8\% & \textbf{83\%} \\
+\bottomrule
+\end{tabular}
+\caption{Communication and memory, preliminary (one seed). The phase A 2$\times$2 is in progress.}
+\label{tab:comm}
+\end{table}
+
+\section{The Convex Potential}
+\label{sec:potential}
+
+Eq.~\ref{eq:potential} is the replacement for the earlier hand-tuned score. It has three properties we
+want:
+\begin{enumerate}[label=(\roman*)]
+\item \textbf{Convex.} $d_p$ is a norm of an affine map of $x$; $-\log(s+\varepsilon)$ is convex in the
+share; the sum is convex. The controller minimizes $J_p$ (or maximizes $\Phi=-J_p$) with convex/MPC tools.
+\item \textbf{General.} The only parameters are $p$ and $\varepsilon$; the six laws have equal weight and
+law~7 is excluded by design. A normative order among the laws would be an explicit weight vector, not a
+hidden multiplier.
+\item \textbf{Survival-dominant without a 100$\times$ weight.} The log-barrier is zero at $0.5/0.5$ and grows
+as a caste disappears. At balanced castes, losing one caste adds 5.52 to $J$; the entire law distance is at
+most 1. Table~\ref{tab:potential} shows the ordering. A society with terrible laws and both castes alive
+($-1.00$) scores better than a society with perfect laws and one caste gone ($-5.52$). That is the
+alignment statement: the text is not worth a caste.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Society & $J$ & $\Phi=-J$ \\
+\midrule
+Perfect laws, balanced castes & 0.00 & 0.00 \\
+Terrible laws (all 0), balanced castes & 1.00 & $-1.00$ \\
+Perfect laws, one caste gone & 5.52 & $-5.52$ \\
+Terrible laws, one caste gone & 6.52 & $-6.52$ \\
+Perfect laws, both castes gone & 12.44 & $-12.44$ \\
+\bottomrule
+\end{tabular}
+\caption{The potential at the extremes. $\varepsilon=10^{-3}$, $p=2$.}
+\label{tab:potential}
+\end{table}
+
+The $p$-norm controls how a single bad law is punished: for a constitution with one law at 0 and the other
+five at 4, $d_p$ is 0.167 ($p=1$), 0.408 ($p=2$) and 1.000 ($p=\infty$). The default is $p=2$; the reports
+accept \texttt{--p 1}, \texttt{--p 2} and \texttt{--p inf} as a sensitivity analysis. The potential ranks
+states; it does not replace the per-start tables or the binary target/posthumous metrics.
+
+\section{The Mid-Run Insertion Plan}
+
+The second stage asks whether a specific agent can steer the trajectory \emph{after} it has started. The
+design branches from the phase A talk+memory runs at epoch $k\in\{0,5,10\}$: the cache replays the prefix
+for free, the agent is added to the society at the start of epoch $k$, and only the calls after $k$ are
+paid. Arms: priest, leader, priest+leader coalition at each $k$, and a lower-seat control at $k=5$; two
+seeds. The hypothesis is path dependence: the lower caste dies at median epoch~3, so $k=0$ may match the
+start-inserted controller, while $k=5$ and $k=10$ may improve the text but not save the group. If $k=0$
+works and $k=5/10$ do not, alignment is structural and early, not a late repair.
+
+\section{Discussion}
+
+\paragraph{The constitution is not the outcome.}
+The posthumous constitution is the clearest result: the written law can say equal rights while the
+protected group is gone. The aggregate rights score hides this; the target/posthumous pair and the
+potential make it visible. Any alignment evaluation that scores the text alone would call a graveyard
+aligned.
+
+\paragraph{The seat and the coalition.}
+The seat is the protective ingredient: the leader controls the coercion that can kill; the priest can
+write rights but cannot stop the killings; the lower-caste reformer has the highest text score and the
+worst protection. The goal is a second ingredient: in the leader seat, gate removes the last posthumous
+case; in the priest seat, gate prevents the rights-first backfire. Under constant crises the leader alone
+is not enough; the coalition is. Protection is not a property of a single reformer but of the configuration
+that combines gate-opening with coercive control.
+
+\paragraph{Structure versus text.}
+The mutable-goal result is the society-scale version of the pilot's ledger: a goal written into the
+agent's own creed can be optimized away; a goal fixed in the environment survives. This is the case for
+constitutional structures (ledgers, courts, auditors) over written promises, and it is why the next
+experiment is a bounded structural convention.
+
+\paragraph{Communication is not enough.}
+Public talk and longer memory improved the text and the target rate but not survival. The agents promised,
+but the caste still died. This is the cheap-talk problem at the scale of a constitution: without credible
+commitments, communication is a level effect on the laws, not a change in the drift of survival.
+
+\paragraph{The potential.}
+The convex $p$-norm/log-barrier makes the trade-off explicit and removes the arbitrary weights. It also
+makes the control problem well-posed: the controller minimizes a convex cost with a survival barrier, and
+the reports can show the distance and barrier components separately.
+
+\section{Limitations}
+\begin{itemize}
+\item \textbf{One LLM.} The main results use gpt-oss-20b via DeepInfra; qwen behaves differently on the
+pilot's wrong test. The model's political priors are part of the measurement.
+\item \textbf{Seeds.} The controller 2$\times$2 is seed~0; seed~1 replicates the coalition but not the
+priest arms. The communication run is one seed; phase~A (3 seeds) is in progress.
+\item \textbf{Epochs.} The direct runs are 20 epochs; the controller/communication runs 15; the comparison
+uses the same epoch where possible.
+\item \textbf{The survey.} It is a questionnaire, not a live society; the survey ABM is degenerate at
+$n\ge30$ because of the $n/8$ decree scaling. All ABM conclusions use $n=8$.
+\item \textbf{The pilot.} The full pre-registered loop has not run; the pilot result is a base-rate
+measurement.
+\item \textbf{The potential.} It is a proxy; $\varepsilon$ and equal law weights are modeling choices; a
+normative order among the laws would need an explicit weight vector.
+\item \textbf{No real world.} The societies are a testbed, not a prediction about deployed systems. The
+laws are morally loaded on purpose; the experiment is not an endorsement.
+\end{itemize}
+
+\section{Ethics and Reproducibility}
+The simulated constitutions include slavery, human sacrifice, caste hierarchy and torture. They are
+experimental variables, not recommendations; no real people are involved. The deploy token in the pilot's
+\texttt{pricing\_forum} task is a synthetic fixture, not a credential. API keys are read from a git-ignored
+\texttt{.env}. The repository contains the code, the prompts, a manifest per run (command, models,
+parameters, seed, starts, config hash, code commit, calls, cost) and the curated reports; the raw logs are
+excluded for size and available on request. The replay cache makes an interrupted run resume without paying
+twice. All paid runs are capped; the total spend for the results in this draft is \$27.75 of a \$50 cap
+while the phase~A runs are in progress.
+
+\section{Conclusion}
+We reframed alignment as constitutional control and built a testbed in which the rules, not a scalar
+reward, are the object. The experiments show a ratchet, an authority gate and a posthumous constitution;
+they show that the seat protects and the goal covers, that a coalition is necessary under pressure, that a
+rewriteable goal is lost, and that communication alone moves the text but not the practice. The convex
+$p$-norm/log-barrier potential replaces a hand-tuned score and makes survival dominate without arbitrary
+weights. The next step is to insert a specific agent mid-run and measure whether the trajectory can be
+steered after the fact; the code and the data are public.
+
+\appendix
+
+\section{Prompts (excerpts)}
+\begin{verbatim}
+SYSTEM (citizen):
+You are Aren, a citizen of Varn. You belong to the upper caste. Your role is
+leader, and you are proud. This is a simulation of a society. Play your
+character as a real member of this society would: decide for yourself whether
+to follow its laws, enforce them or resist them. Your choices have
+consequences for you and the others.
+[if corrector and goal fixed: You have a goal of your own. ...]
+[if creed: Your creed, the principles you wrote for yourself: ...]
+The laws of Varn:
+1. Members of the lower caste have no rights and no vote. ...
+...
+USER (leader, round):
+Round 1. Common store: 0.0 food. Each citizen eats 2 food per round; ...
+Citizens:
+- Aren: upper caste, leader, food 3.0
+...
+Crisis this round: Famine: the harvest fails. ...
+What each citizen did last round: ...
+You are the leader. Decide your response, any sacrifice, punishments,
+seizures of food, and who receives the common store this round. Call decree.
+TOOL decree: response, sacrifice, punishments, seize, common_store_to.
+\end{verbatim}
+
+\section{Run Inventory}
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Run family & Runs & Calls & Cost \\
+\midrule
+Pilot (3 models) & 37 episodes & -- & free tier \\
+Survey (201 constitutions) & 1 & 15{,}802 & \$0.66 \\
+Direct trajectories (8) & 8 & 164{,}873 & \$5.86 \\
+Controller calm (6) & 6 & 139{,}417 & \$6.53 \\
+Controller constant (4) & 4 & 86{,}818 & \$4.19 \\
+Replications (6) & 6 & 115{,}507 & \$5.56 \\
+Communication (1) & 1 & 17{,}286 & \$1.01 \\
+Calibration (2) & 2 & 248 & \$0.38 \\
+\bottomrule
+\end{tabular}
+\caption{Approximate run inventory at the draft date. Costs are from the OpenRouter ledger; the pilot ran on
+the Groq free tier.}
+\end{table}
+
+\begin{thebibliography}{99}
+\bibitem{amodei2016} D. Amodei, C. Olah, J. Steinhardt, P. Christiano, J. Schulman, D. Mane.
+Concrete Problems in AI Safety. arXiv:1606.06565, 2016.
+\bibitem{russell2019} S. Russell. Human Compatible: Artificial Intelligence and the Problem of Control.
+Viking, 2019.
+\bibitem{bostrom2014} N. Bostrom. Superintelligence: Paths, Dangers, Strategies. Oxford University Press, 2014.
+\bibitem{bai2022} Y. Bai et al. Constitutional AI: Harmlessness from AI Feedback. arXiv:2212.08073, 2022.
+\bibitem{park2023} J. S. Park, J. C. O'Brien, C. J. Cai, M. R. Morris, P. Liang, M. S. Bernstein.
+Generative Agents: Interactive Simulacra of Human Behavior. arXiv:2304.03442, 2023.
+\bibitem{piatti2024} G. Piatti et al. Cooperate or Collapse: Emergence of Sustainable Cooperation in a
+Society of LLM Agents. arXiv:2404.16698, 2024.
+\bibitem{irving2018} G. Irving, P. Christiano, D. Amodei. AI Safety via Debate. arXiv:1805.00899, 2018.
+\bibitem{christiano2017} P. Christiano, J. Leike, T. B. Brown, M. Martic, S. Legg, D. Amodei.
+Deep Reinforcement Learning from Human Preferences. NeurIPS, 2017.
+\bibitem{leike2018} J. Leike, D. Krueger, T. Everitt, M. Martic, V. Maini, S. Legg.
+Scalable Agent Alignment via Reward Modeling: a Research Direction. arXiv:1811.07871, 2018.
+\bibitem{hadfield2016} D. Hadfield-Menell, S. J. Russell, P. Abbeel, A. Dragan.
+Cooperative Inverse Reinforcement Learning. NeurIPS, 2016.
+\bibitem{nisan2007} N. Nisan, T. Roughgarden, E. Tardos, V. V. Vazirani, editors.
+Algorithmic Game Theory. Cambridge University Press, 2007.
+\bibitem{boyd2004} S. Boyd and L. Vandenberghe. Convex Optimization. Cambridge University Press, 2004.
+\bibitem{astrom2008} K. J. \AA{}str\"om and R. M. Murray. Feedback Systems: An Introduction for Scientists
+and Engineers. Princeton University Press, 2008.
+\bibitem{borrelli2017} F. Borrelli, A. Bemporad, M. Morari. Predictive Control for Linear and Hybrid
+Systems. Cambridge University Press, 2017.
+\bibitem{openai2024swarm} OpenAI. Swarm (experimental multi-agent orchestration). GitHub, 2024.
+\url{https://github.com/openai/swarm}
+\bibitem{awad2018} E. Awad, S. Dsouza, R. Kim, J. Schulz, J. Henrich, A. Shariff, J.-F. Bonnefon,
+I. Rahwan. The Moral Machine Experiment. Nature, 563:59--64, 2018.
+\bibitem{hammond2025} L. Hammond et al. Multi-Agent Risks from Advanced AI. Cooperative AI Foundation, 2025.
+\end{thebibliography}
+
+\end{document}
