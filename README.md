@@ -9,12 +9,18 @@ is best. This repository lets them evolve under survival selection and historica
 dynamics, and then inserts controller agents to try to steer a society toward a target — the way a PID
 controller steers a plant.
 
-## Paper
+## Paper and hackathon submission
 
-The full write-up --- the reframing, the design rationale, the pilot, the society experiments, the
-controller results and the convex potential --- is in **[paper/main.pdf](paper/main.pdf)**; the LaTeX
-source is **[paper/main.tex](paper/main.tex)**. The draft marks the communication x memory 2x2 and the
-mid-run insertion as running/planned at the draft date.
+The official AIAF hackathon submission is the **2-page write-up** in **[paper/short.pdf](paper/short.pdf)**
+(LaTeX source: **[paper/short.tex](paper/short.tex)**); it is exactly two pages, as the rules require. The
+13-page **[paper/main.pdf](paper/main.pdf)** is the extended technical report (source:
+[paper/main.tex](paper/main.tex)), with the full design rationale, pilot, survey, ABM and prompt appendix.
+The **3-minute video script** is [paper/video_script.md](paper/video_script.md).
+
+Hackathon rules (AI Alignment Foundation, Brazil, 7--12 Dec 2026): by Saturday morning, a 3-minute video
+narrated in English in your own voice and a 2-page write-up; judged on idea/novelty/relevance,
+soundness/execution, results and clarity. This project targets Track 1 (Swarms and multi-agent systems).
+
 
 The project has two coupled experiments:
 

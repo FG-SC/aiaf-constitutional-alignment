@@ -1,22 +1,46 @@
-# Paper
+# Paper and hackathon submission
 
 **Constitutional Alignment: Steering Self-Improving LLM Societies with Convex Potentials**
+Felipe Gabriel --- AI Alignment Hackathon in Brazil 2026, Track 1: Swarms and multi-agent systems.
 
-- `main.tex` --- LaTeX source (manual bibliography, no BibTeX needed).
-- `main.pdf` --- compiled 13-page draft.
+## Files
 
-Build (two passes for references and labels):
+- `short.pdf` / `short.tex` --- **official 2-page write-up** for the AIAF hackathon. Exactly 2 pages,
+  self-contained: problem, testbed, results, controller, communication, convex potential, discussion,
+  limitations, reproducibility, references.
+- `main.pdf` / `main.tex` --- **extended 13-page technical report**: full design rationale, pilot, survey,
+  ABM, all controller replications, prompt appendix, 17 references.
+- `video_script.md` --- 3-minute narration script (English, own voice, as required).
+
+## Hackathon rules (AI Alignment Foundation, Brazil 2026)
+
+Official page: <https://aialignmentfoundation.org/hackathons/brazil-alignment-2026>.
+
+- By **Saturday morning, December 12**, submit a **3-minute video** (narrated in English, in your own voice)
+  and a **2-page write-up** describing the project and results.
+- Judged on idea/novelty/relevance, soundness/execution, results, and clarity of communication.
+- Teams of one to three; in person in Florianópolis or online.
+- Track 1 (Swarms and multi-agent systems) is the track this project targets.
+
+The 2-page limit includes everything in the write-up; the extended report is linked for depth, not part of
+the official submission.
+
+## Build
 
 ```powershell
+# official 2-page write-up
+pdflatex -interaction=nonstopmode -halt-on-error short.tex
+pdflatex -interaction=nonstopmode -halt-on-error short.tex
+
+# extended report
 pdflatex -interaction=nonstopmode -halt-on-error main.tex
 pdflatex -interaction=nonstopmode -halt-on-error main.tex
 ```
 
-The local MiKTeX installation is missing `microtype`; the preamble does not use it. If you have it
-installed and want the typographic refinements, add `\usepackage{microtype}` after `\usepackage{enumitem}`
-in `main.tex`.
+The local MiKTeX installation is missing `microtype`; neither preamble uses it. If you have it installed
+and want the typographic refinements, add `\usepackage{microtype}` after `\usepackage{enumitem}`.
 
-The paper uses the results in `runs/` (not committed for size): the pilot, the survey, the eight direct
+The write-ups use the results in `runs/` (not committed for size): the pilot, the survey, the eight direct
 trajectories, the controller 2x2, the constant-crisis and replication runs, the first communication run,
 and the convex potential. Phase A (communication x memory, 3 seeds) and the mid-run insertion are
 described as running/planned at the draft date; update the results tables when those finish.

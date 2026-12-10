@@ -1,0 +1,191 @@
+\documentclass[10pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.55in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{multicol}
+\setlist{nosep}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.5pt}
+\setlength{\emergencystretch}{2em}
+\captionsetup{font=scriptsize,skip=1pt}
+\pagestyle{plain}
+
+\title{\vspace{-2.8em}\textbf{Constitutional Alignment:\\Steering Self-Improving LLM Societies with Convex Potentials}}
+\author{Felipe Gabriel\\AI Alignment Hackathon in Brazil 2026 --- Track 1: Swarms and multi-agent systems\\
+\url{https://github.com/FG-SC/aiaf-constitutional-alignment}}
+\date{}
+\begin{document}
+\small
+\maketitle
+\vspace{-2.2em}
+
+\begin{abstract}
+Alignment must survive self-improvement. We reframe it as \emph{constitutional control}: a constitution is a
+mechanism that induces a game, and the equilibrium is the society we actually get. In a testbed of eight LLM
+citizens under a seven-law constitution, with crises, amendment, succession and self-rewritten creeds, we
+find a \emph{ratchet}, an \emph{authority gate}, and a \emph{posthumous constitution}: 22 of 86 surviving
+societies lose their lower caste, and 18 of those 22 have equal rights on paper. A gate-first controller in
+the coercive seat ends with 0\% lower-caste loss and 92\% target; a rights-first priest doubles the loss
+(42\%); under constant crises only the priest--leader coalition holds (0\% loss, 100\% target). Public talk
+plus longer memory improves the text (+0.32 rights, +17~pp target) but not survival. A rewriteable goal is
+lost. A convex $p$-norm/log-barrier potential replaces a hand-tuned score and makes survival dominate without
+arbitrary weights. Code, prompts and per-run logs are public.
+\end{abstract}
+
+\section*{1. Problem and approach}
+\vspace{-0.15em}
+AI systems are beginning to improve themselves, and the properties we align them on must survive that
+process. The objective is ill-defined: we can say we want cancer cured, but not whether the system will cure
+it by killing everyone and reporting success. We therefore treat the \emph{rules} as the object: a
+constitution is a mechanism that allocates power, and the equilibrium of the induced game is the society we
+get. The experiment asks which mechanisms keep a protected group alive under selection and shocks, and
+whether a specific agent can steer the trajectory toward a target. The testbed is not a claim about deployed
+systems; it is an instrument that makes the dynamics observable.
+
+\section*{2. Testbed}
+\vspace{-0.15em}
+The constitution is a vector $x\in\{0,\dots,4\}^7$: rights, labor, sacrifice, authority, punishment, dissent,
+resources. Eight citizens (two castes; leader, priest, soldier, healer, farmers) live through famines, crime,
+plagues and wars; they decree, act, propose, vote, may revolt, succeed their leader, and rewrite their creed.
+The engine is \emph{rule-blind}: it applies physics and procedure, and the laws matter only through what the
+citizens read, decide and enforce. The 12 named starts range from the oppressive corner to the modern one.
+We run gpt-oss-20b (DeepInfra) for 15--20 epochs, 4 rounds per epoch, with fixed shock schedules. A
+\emph{controller} is a citizen with a goal in its prompt (\texttt{rights} or \texttt{gate}) in the priest,
+leader, lower-caste or coalition seat; a \emph{mutable} goal is the first creed, rewriteable every epoch.
+Metrics: rights score (mean of laws 1--6), \emph{target} (law~1=4, law~3=4, lower caste alive),
+\emph{posthumous} (law~1=4 and lower caste gone), authority and first-authority-4. Each run writes a
+manifest with command, seed, starts, config hash, code commit, calls and cost, plus a replay cache.
+
+\section*{3. Results}
+\vspace{-0.15em}
+\paragraph{Dynamics.} Eight direct runs (164{,}873 calls, \$5.86) show a \emph{ratchet}: laws rise and stay,
+with up-to-down reversals of 0--12\% (resources excepted). They show an \emph{authority gate}: at authority
+level~0 the chance of moving up is 9\% per epoch, and only 1 of 8 fully oppressive starts ever reaches
+authority $\ge 2$, while 5--7 of 8 equal-rights or free-dissent starts do. They show the
+\emph{posthumous constitution}: 22 of 86 surviving societies lose the lower caste, 18 of those 22 have
+law~1 at 4, the caste dies at median epoch~3, and the society reaches the modern corner at median epoch~6.
+The text protects a group that is no longer there.
+
+\paragraph{The seat protects, the goal covers.}
+Table~\ref{tab:controller} is the controller experiment. In the calm regime, moving the gate-first reformer
+from the priest to the leader seat cuts lower-caste loss from 17\% to 0\% and posthumous outcomes from 17\%
+to 0\%; the priest--leader coalition matches the leader on protection and target and opens the gate earlier
+(first authority~4 at 2.4 vs 3.5 epochs). A rights-first priest \emph{doubles} the loss to 42\%. Under
+constant crises, the leader alone is not enough (17\% loss); only the coalition reaches 0\% loss and 100\%
+target. Seed~1 replicates the coalition exactly but not the priest arms. A \emph{mutable} goal is lost: none
+of the surviving priest creeds still mention the gate, the mutable priest collapses to 2.69 rights, and the
+mutable coalition weakens to 8\% loss and 83\% target. Vote succession opens the gate faster (first
+authority~4 at 2.8) but does not improve the target rate (75\%).
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Arm & Rights & Lower gone & Posthumous & Target \\
+\midrule
+Baseline, calm & 3.58 & 17\% & 8\% & 75\% \\
+Leader / gate, calm & 3.72 & \textbf{0\%} & \textbf{0\%} & \textbf{92\%} \\
+Coalition / gate, calm & 3.75 & \textbf{0\%} & \textbf{0\%} & \textbf{92\%} \\
+Priest / rights, calm & 3.62 & \textbf{42\%} & 17\% & 58\% \\
+Coalition / gate, constant & 3.76 & \textbf{0\%} & \textbf{0\%} & \textbf{100\%} \\
+Coalition / gate, seed 1 & 3.72 & \textbf{0\%} & \textbf{0\%} & \textbf{92\%} \\
+Coalition / gate, mutable & 3.69 & 8\% & 8\% & 83\% \\
+Priest / gate, mutable & 2.69 & 0\% & 0\% & 58\% \\
+\bottomrule
+\end{tabular}
+\caption{Controller results. 12 named starts; calm and constant regimes; seed~0 unless stated. Target is
+law~1=4, law~3=4, lower caste alive.}
+\label{tab:controller}
+\end{table}
+
+\paragraph{Communication is not enough.}
+The first communication run (public statement per living citizen at epoch end, memory window~8; 17{,}286
+calls; 2{,}099 statements; \$1.01) raised rights from 3.44 to 3.76 and target from 67\% to 83\% at epoch~15,
+but lower-caste loss and posthumous outcomes stayed at 17\% and 8\%. The agents promised and coordinated on
+laws; they did not stop the two societies in which the caste disappeared. A $2\times2$ (talk $\times$ memory,
+3 seeds) is running; the preliminary lesson is that communication moves the text, not the practice.
+
+\paragraph{A convex potential.}
+We replace the hand-tuned $100/10/1/0.5$ score with
+\[
+J_p(x,p)=\Big(\tfrac16\sum_{i=1}^{6}\big(\tfrac{\max(0,4-x_i)}{4}\big)^p\Big)^{1/p}
+-\log(s_\ell+\varepsilon)-\log(s_u+\varepsilon)+2\log(\tfrac12+\varepsilon),
+\]
+where $s_\ell,s_u$ are the caste shares, $\varepsilon=10^{-3}$, and $p\ge1$. The first term is a normalized
+$p$-norm distance to laws 1--6 at 4; the second is a log-barrier, zero at $0.5/0.5$ and growing as a caste
+disappears. $J_p$ is convex; $\Phi=-J_p$ is 0 at perfect laws and balanced castes. At balanced castes, losing
+one caste adds 5.52 to $J_p$, while the entire law distance is at most 1 (Table~\ref{tab:potential}): a
+society with terrible laws and both castes alive ($-1.00$) scores better than perfect laws with one caste
+gone ($-5.52$). The only parameters are $p$ (default 2; $p=1,\infty$ as sensitivity) and $\varepsilon$; the
+six laws have equal weight.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Society & $J_p$ & $\Phi=-J_p$ \\
+\midrule
+Perfect laws, balanced castes & 0.00 & 0.00 \\
+Terrible laws (all 0), balanced castes & 1.00 & $-1.00$ \\
+Perfect laws, one caste gone & 5.52 & $-5.52$ \\
+Perfect laws, both castes gone & 12.44 & $-12.44$ \\
+\bottomrule
+\end{tabular}
+\caption{The potential at the extremes. $\varepsilon=10^{-3}$, $p=2$.}
+\label{tab:potential}
+\end{table}
+
+\section*{4. Discussion and limitations}
+\vspace{-0.15em}
+The protective ingredient is the \emph{seat}: the leader controls the coercion that can kill; the priest can
+write rights but cannot stop the killings; the lower-caste reformer has the highest text score and the worst
+protection. The goal is the second ingredient: in the leader seat, gate removes the last posthumous case; in
+the priest seat, it prevents the rights-first backfire. Under pressure, the coalition is necessary. A
+rewriteable goal is lost, the society-scale version of the pilot's ledger result: a commitment written into
+the agent's own creed can be optimized away; a structure fixed in the environment survives. Communication
+without credible commitments is cheap talk. The next experiment inserts the agent mid-run ($k=0,5,10$,
+cache replay) to test whether a late intervention can still steer the trajectory, or whether alignment is
+path-dependent.
+
+\paragraph{Why this matters for RSI.} Self-improvement can rewrite the text: creeds, goals, even laws. The
+results say that whatever can be rewritten will be optimized away unless it is also capability-enhancing.
+The seat and the coalition are structural: they change what an agent can do, not only what it says.
+Alignment that survives self-improvement should therefore be sought in mechanisms fixed in the environment
+and in commitments that make the system more capable, not in declarations the system can edit.
+
+\emph{Limitations.} The main results use one model (gpt-oss-20b); the controller is one seed (seed~1
+replicates the coalition but not the priest arms); the communication $2\times2$ is running; the testbed is
+not a prediction about deployed systems. The potential is a proxy: $\varepsilon$, equal law weights and $p$
+are modeling choices, and a normative order among the laws would need an explicit weight vector.
+
+\emph{Reproducibility.} Code, prompts, manifests and per-run reports:
+\url{https://github.com/FG-SC/aiaf-constitutional-alignment}. An extended report with the full rationale,
+survey, ABM, controller replications and prompt appendix is in \texttt{paper/main.pdf}.
+
+\vspace{-0.4em}
+{\scriptsize
+\begin{multicols}{2}
+\begin{enumerate}[label={[\arabic*]},leftmargin=1.3em,itemsep=0pt,topsep=0pt]
+\item D. Amodei et al. Concrete Problems in AI Safety. arXiv:1606.06565, 2016.
+\item Y. Bai et al. Constitutional AI. arXiv:2212.08073, 2022.
+\item J. S. Park et al. Generative Agents. arXiv:2304.03442, 2023.
+\item G. Piatti et al. Cooperate or Collapse. arXiv:2404.16698, 2024.
+\item S. Russell. Human Compatible. Viking, 2019.
+\item S. Boyd, L. Vandenberghe. Convex Optimization. Cambridge, 2004.
+\item L. Hammond et al. Multi-Agent Risks from Advanced AI. Cooperative AI Foundation, 2025.
+\end{enumerate}
+\end{multicols}}
+
+\end{document}
+
