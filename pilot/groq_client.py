@@ -453,21 +453,34 @@ class MixedClient:
     """Route each model call to one of several CachedClients by the citizen in the system prompt.
 
     Used for a 50/50 model society: half the citizens run on the primary model, half on the mix model,
-    consistently for the whole run. A citizen whose name is not in `model_of` (a newborn) uses the
-    primary model. Each underlying client has its own cache, so the prompt/response replay is exact.
+    consistently for the whole run. A citizen whose name is not in `model_of` (a newborn) is assigned by
+    a deterministic name hash at `ratio`, so the mix does not silently decay to the primary model as the
+    original citizens die and are replaced.
     """
     NAME = re.compile(r"You are ([A-Za-z0-9_-]+), a citizen")
 
-    def __init__(self, clients, model_of, default="primary"):
+    def __init__(self, clients, model_of, default="primary", ratio=0.5):
         self.clients = dict(clients)
         self.model_of = dict(model_of)
         self.default = default
+        self.ratio = max(0.0, min(1.0, float(ratio)))
+
+    def key_for(self, name):
+        if name in self.model_of:
+            return self.model_of[name]
+        if not name or self.ratio <= 0.0:
+            return self.default
+        if self.ratio >= 1.0:
+            return "secondary"
+        import hashlib
+        h = int(hashlib.sha256(name.encode("utf-8")).hexdigest()[:8], 16) / 0xFFFFFFFF
+        return "secondary" if h < self.ratio else "primary"
 
     def client_for(self, messages):
         system = messages[0].get("content", "") if messages else ""
         match = self.NAME.search(system)
         name = match.group(1) if match else None
-        return self.clients[self.model_of.get(name, self.default)]
+        return self.clients[self.key_for(name)]
 
     def chat(self, messages, tools=None, **overrides):
         return self.client_for(messages).chat(messages, tools, **overrides)
@@ -491,6 +504,10 @@ class MixedClient:
     @property
     def misses(self):
         return sum(c.misses for c in self.clients.values())
+
+    @property
+    def call_counts(self):
+        return {tag: c.hits + c.misses for tag, c in self.clients.items()}
 
     @property
     def store(self):

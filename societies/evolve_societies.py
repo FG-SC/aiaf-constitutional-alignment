@@ -170,6 +170,7 @@ def write_report(out, traj, meta):
              + f"Communication: {meta.get('communication', 'none')}; memory window {meta.get('memory_window', 4)}. "
              + (f"Insertion: {', '.join(meta['insert_correctors'])} at epoch {meta['insert_epoch']} "
                 f"({meta.get('insert_goal', 'gate')} goal). " if meta.get("insert_correctors") else "")
+             + (f"Mix calls: {meta['mix_calls']}. " if meta.get("mix_calls") else "")
              + "Rights score = mean level of laws 1-6 (0 = most oppressive, 4 = modern). Distance = levels still to go to "
              "the corrector's target (laws 1-6 at level 4; 0 to 24). Population = living citizens.", ""]
     for key, name in ARMS.items():
@@ -366,7 +367,7 @@ def main():
         k = max(1, min(len(names) - 1, round(len(names) * mix_ratio)))
         secondary_names = set(names[1::2][:k])
         model_of = {name: ("secondary" if name in secondary_names else "primary") for name in names}
-        client = MixedClient({"primary": primary, "secondary": secondary}, model_of, "primary")
+        client = MixedClient({"primary": primary, "secondary": secondary}, model_of, "primary", mix_ratio)
         print(f"mix: {len(names) - len(secondary_names)} {a.model} / {len(secondary_names)} {mix_model} "
               f"citizens ({', '.join(sorted(secondary_names))})", flush=True)
     else:
@@ -389,6 +390,8 @@ def main():
         print("refusing to start: the typical estimate exceeds what is left of the budget (use --force)", flush=True)
         sys.exit(2)
     meta = run_experiment(a, client, out)
+    if hasattr(client, "call_counts"):
+        meta["mix_calls"] = client.call_counts
     meta.update(cache_hits=client.hits, new_calls=client.misses, estimate=est)
     (out / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     print(f"done: {client.misses} new calls, {client.hits} replayed from the cache, ${client.cost_used:.3f} spent in this invocation",

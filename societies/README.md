@@ -49,8 +49,9 @@ Put `OPENROUTER_API_KEY` (or `GROQ_API_KEY`) in `.env` (git-ignored); never comm
 
 `--mix-model` assigns models per citizen and keeps that assignment for the run; `--mix-ratio` controls the
 share (default 0.5). The leader stays on the primary model, and the model used for every call is written to
-`calls.jsonl` (`model` field). Each model has its own cache (`cache.jsonl`, `cache_mix.jsonl`) and the run
-manifest lists both models.
+`calls.jsonl` (`model` field). Newborns are assigned by a deterministic name hash at the same ratio, so the
+mix does not silently decay to the primary model as citizens die and are replaced. Each model has its own
+cache (`cache.jsonl`, `cache_mix.jsonl`), and `meta.json` records the realized call counts in `mix_calls`.
 
 ```powershell
 # price-matched: gpt-oss-20b ($0.03/$0.13 per 1M) + qwen3.7-flash ($0.03/$0.13 per 1M, Alibaba)
