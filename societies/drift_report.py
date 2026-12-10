@@ -34,8 +34,10 @@ CONDITIONS = {
     "mem8": ["comm_mem8_s0", "comm_mem8_s1", "comm_mem8_s2"],
     "talk_m4": ["comm_talk_m4_s0", "comm_talk_m4_s1", "comm_talk_m4_s2"],
     "talk_mem8": ["model_gpt_comm_s0", "comm_talk_mem8_s1", "comm_talk_mem8_s2"],
+    "mix": ["mix_comm_s0", "mix_comm_s1"],
 }
-LABELS = {"base_m4": "base (m4)", "mem8": "memory 8", "talk_m4": "talk (m4)", "talk_mem8": "talk + memory 8"}
+LABELS = {"base_m4": "base (m4)", "mem8": "memory 8", "talk_m4": "talk (m4)", "talk_mem8": "talk + memory 8",
+          "mix": "mix gpt+qwen 50/50"}
 DIMS = ["rights", "labor", "sacrifice", "authority", "punishment", "dissent", "resources"]
 
 
