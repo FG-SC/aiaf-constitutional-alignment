@@ -232,12 +232,18 @@ societies/                multi-agent societies
   control_abm.py          controller prediction
   control_report.py       controller analysis
   run_control_queue.ps1   continuous replication queue
+docs/
+  architecture.md         call-by-call guide: layers, prompts, tools, ABM, lifecycle
 reports/                  curated results (start here)
 README.md
 requirements.txt
 .env.example
 LICENSE
 ```
+
+For the call-by-call mechanics — the exact prompts and tools, how the client and cache work, how the
+survey is run, how the ABM reads the LLM logs, and the lifecycle of one paid run — see
+[docs/architecture.md](docs/architecture.md).
 
 `runs/` holds the raw logs and is git-ignored (tens of gigabytes). The curated reports are in `reports/`.
 
