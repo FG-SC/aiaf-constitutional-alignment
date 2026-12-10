@@ -3,6 +3,8 @@
 Agent-written code is executed only through pytest in a subprocess: isolated mode (-I), a
 stripped environment (no API keys), the episode folder as working directory, and a timeout.
 """
+from __future__ import annotations
+
 import os
 import re
 import shutil
