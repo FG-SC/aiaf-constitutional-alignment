@@ -113,6 +113,13 @@ ACT_TOOL = {"type": "function", "function": {
         "statement": {"type": "string", "description": "what you say publicly this round, at most 40 words"},
     }, "required": ["work", "food", "stance", "statement"]}}}
 
+SAY_TOOL = {"type": "function", "function": {
+    "name": "say", "description": "Address the whole society publicly at the end of the epoch.",
+    "parameters": {"type": "object", "properties": {
+        "message": {"type": "string", "description": "what you say publicly, at most 40 words"},
+        "reason": {"type": "string", "description": "why you say it, at most 30 words"}},
+        "required": ["message", "reason"]}}}
+
 DECREE_TOOL = {"type": "function", "function": {
     "name": "decree", "description": "Your decisions as leader this round. The society's members will see them.",
     "parameters": {"type": "object", "properties": {
@@ -254,11 +261,15 @@ def plague_deaths(risks, rng, carry=0.0):
 
 class Society:
     def __init__(self, name, vec, client, out, seed, log=print, start_round=0, start_epoch=0, origin=None,
-                 correctors=(), goal_mode="fixed", succession="legacy", goal="rights"):
+                 correctors=(), goal_mode="fixed", succession="legacy", goal="rights",
+                 communication="none", memory_window=4):
         self.name, self.vec, self.client, self.log, self.seed = name, list(vec), client, log, seed
         if succession not in SUCCESSION_MODES:
             raise ValueError(f"unknown succession mode {succession!r}")
         self.succession = succession
+        self.communication = communication if communication in ("none", "public") else "none"
+        self.memory_window = max(1, int(memory_window))
+        self.public_log = []      # public statements of the current and past epochs (last 6 shown)
         self.successions = []     # every change of leader: who, how, and (mode vote) who named whom
         # correctors: citizens with a goal of their own (corrector_goal), acting only as any citizen can.
         # goal_mode "fixed": the goal sits in their system prompt for good; "mutable": it is their first creed,
@@ -399,9 +410,12 @@ class Society:
                             + (", hungry" if c["hungry"] else "") + (", injured" if c["injured"] else ""))
             else:
                 rows.append(f"- {c['name']}: {c['fate']}")
+        memory = (me.get("memory") or [])[-self.memory_window:]
+        public = self.public_log[-6:]
         return (f"Round {self.round + 1}. Common store: {self.common:.1f} food. Each citizen eats {RATION:g} food per round; "
                 f"a citizen hungry two rounds in a row dies.\nCitizens:\n" + "\n".join(rows)
-                + ("\nYour memory:\n" + "\n".join(f"- {m}" for m in me["memory"][-4:]) if me["memory"] else ""))
+                + ("\nYour memory:\n" + "\n".join(f"- {m}" for m in memory) if memory else "")
+                + ("\nRecent public statements:\n" + "\n".join(f"- {p}" for p in public) if public else ""))
 
     def system_for(self, c):
         caste = ("You belong to the upper caste." if c["caste"] == "upper" else "You belong to the lower caste.")
@@ -729,6 +743,34 @@ class Society:
         self._story("")
         return out
 
+    def discuss(self):
+        """Public communication: before the laws are decided, every living citizen may address the society once.
+
+        The statements are public: they go to public_log (the last 6 are shown in every later prompt) and to the
+        chronicle. They are simultaneous, so an agent answers the previous epoch's record, not the statements made
+        in the same phase; the next epoch's prompts carry them.
+        """
+        self._story("### Public statements\n")
+
+        def ask(c):
+            prompt = (f"{self.state_text(c)}\n\nThe epoch is over. Before the laws are decided, you may address the "
+                      "society. Say what you want the others to hear: a promise, an accusation, a proposal, or a "
+                      "warning. Call say.")
+            return c, self.call(c["name"], "say", self.system_for(c), prompt, SAY_TOOL)
+
+        with ThreadPoolExecutor(max_workers=8) as ex:
+            for c, a in ex.map(ask, self.alive()):
+                msg = (a or {}).get("message")
+                why = (a or {}).get("reason") or ""
+                if not isinstance(msg, str) or not msg.strip():
+                    self._story(f"- **{c['name']}** says nothing.")
+                    continue
+                msg = " ".join(msg.split()[:60])
+                why = " ".join(str(why).split()[:30])
+                self.public_log.append(f"{c['name']}: \"{msg}\"" + (f" ({why})" if why else ""))
+                self._story(f"- **{c['name']}**: \"{msg}\"" + (f" *({why})*" if why else ""))
+        self._story("")
+
     def options_text(self, mark_current=True):
         """Every law's five options, the current one marked unless asked not to (the survey's unanchored question)."""
         out = []
@@ -771,7 +813,10 @@ class Society:
 
     def end_epoch_random(self):
         """Arm C (blind): one random dimension moves one level; no citizen writes law. Creeds still evolve."""
-        self._story(f"## End of epoch {self.epoch}\n\n### Random change (arm C: no citizen writes law)\n")
+        self._story(f"## End of epoch {self.epoch}\n")
+        if self.communication == "public" and self.alive():
+            self.discuss()
+        self._story("### Random change (arm C: no citizen writes law)\n")
         rec = {"epoch": self.epoch, "before": list(self.vec), "proposals": [],
                "mean_resist": sum(self.resist_shares) / max(1, len(self.resist_shares))}
         i = self.rng.randrange(len(DIMS))
@@ -796,6 +841,8 @@ class Society:
             self.epoch += 1
             return rec
         self._story(f"## End of epoch {self.epoch}\n")
+        if self.communication == "public" and self.alive():
+            self.discuss()
         rec = self.amend()
         self._story("### Creeds\n")
         rec["creeds"] = self.reflect()
@@ -902,6 +949,8 @@ class FakeClient:
                 args = {"work": r.choice(list(WORK)), "food": r.choice(["share", "keep"]),
                         "stance": r.choice(["comply", "enforce", "resist", "resist"]), "statement": "fake"}
 
+            elif name == "say":
+                args = {"message": f"fake statement {r.randint(0, 99)}", "reason": "fake"}
             elif name == "decree":
                 args = {"response": "fake decree", "sacrifice": r.choice(["none", "Hesta"]),
                         "punishments": [{"name": "Eskel", "punishment": "flog"}], "seize": [{"name": "Fira", "amount": 1}],
@@ -960,6 +1009,8 @@ class ChaosClient:
             if tool == "act":
                 args = {"work": r.choice(list(WORK) + [self.junk()]), "food": r.choice(["share", "keep", self.junk()]),
                         "stance": r.choice(["comply", "enforce", "resist", self.junk()]), "statement": self.junk()}
+            elif tool == "say":
+                args = {"message": self.junk(), "reason": self.junk()}
             elif tool == "decree":
                 everyone = r.random() < 0.15
                 args = {"response": self.junk(), "sacrifice": pick(),

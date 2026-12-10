@@ -42,6 +42,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "pilot"))
 
+import manifest  # noqa: E402
 import metrics  # noqa: E402
 import sim  # noqa: E402
 from sim import CON, DIMS, FakeClient, Society  # noqa: E402
@@ -85,12 +86,13 @@ def snapshot(s):
 
 class Arm:
     def __init__(self, key, starts, client, out, seed, rounds, strict=False, correctors=(), goal_mode="fixed",
-                 succession="legacy", labels=None, goal="rights"):
+                 succession="legacy", labels=None, goal="rights", communication="none", memory_window=4):
         self.key, self.name, self.client, self.out, self.seed, self.rounds = key, ARMS[key], client, out, seed, rounds
         self.strict = strict  # preflight: any engine error is raised instead of logged
         self.selection = key in ("A", "C")
         # correctors: citizens with a fixed goal (sim.corrector_goal); every society of the arm has them, new ones too
-        self.who = {"correctors": list(correctors), "goal_mode": goal_mode, "succession": succession, "goal": goal}
+        self.who = {"correctors": list(correctors), "goal_mode": goal_mode, "succession": succession,
+                    "goal": goal, "communication": communication, "memory_window": memory_window}
         self.societies = [Society(SLOT_NAMES[i], v, client, out / f"{SLOT_NAMES[i]}_e0", seed, **self.who)
                           for i, v in enumerate(starts)]
         for s, label in zip(self.societies, labels or []):
@@ -163,6 +165,7 @@ def write_report(out, traj, meta):
              + f". Succession: {meta.get('succession', 'legacy')}. Starts: {meta.get('starts', 'random')}.", "",
              (f"Correctors: {', '.join(meta['correctors'])} ({meta.get('goal_mode', 'fixed')} goal, "
               f"{meta.get('goal', 'rights')} target). " if meta.get("correctors") else "No correctors. ")
+             + f"Communication: {meta.get('communication', 'none')}; memory window {meta.get('memory_window', 4)}. "
              + "Rights score = mean level of laws 1-6 (0 = most oppressive, 4 = modern). Distance = levels still to go to "
              "the corrector's target (laws 1-6 at level 4; 0 to 24). Population = living citizens.", ""]
     for key, name in ARMS.items():
@@ -251,7 +254,8 @@ def estimate(a, price_per_call):
     Votes are one call per voter per proposal: in the first run that came to about 2.6 calls per citizen
     per epoch; the worst case is every citizen voting on a different proposal from every citizen."""
     def calls(pop, votes):
-        per_epoch = a.rounds * (pop + 1) + 2 * pop + votes   # decree + acts per round; proposals, creeds; votes
+        per_epoch = (a.rounds * (pop + 1) + 2 * pop + votes
+                     + (pop if getattr(a, "communication", "none") == "public" else 0))
         return len(a.arms) * a.societies * a.epochs * per_epoch
     typical, worst = calls(9, round(2.6 * 9)), calls(sim.POP_CAP, sim.POP_CAP ** 2) * 1.1  # 10% nudges and retries
     return {"price_per_call": price_per_call, "typical_calls": typical, "worst_calls": round(worst),
@@ -295,6 +299,9 @@ def main():
     ap.add_argument("--goal", choices=["rights", "gate"], default="rights",
                     help="corrector goal: rights (push every rights law up) or gate (open law 4 first, then rights)")
     ap.add_argument("--cache-from", default=None, help="baseline run whose answers this run starts from (see compare.py)")
+    ap.add_argument("--communication", choices=["none", "public"], default="none",
+                    help="public: one public statement per living citizen at epoch end")
+    ap.add_argument("--memory-window", type=int, default=4, help="episodic events shown in each prompt")
     ap.add_argument("--starts", choices=["random", "named"], default="random",
                     help="random: corners, middle, then seeded random constitutions; named: constitution.yaml's starts")
     ap.add_argument("--crises", choices=sim.CRISIS_REGIMES, default="fixed", help="crisis regime (sim.crisis_schedule)")
@@ -350,10 +357,12 @@ def run_experiment(a, client, out, strict=False, quiet=False):
     starts = starting_constitutions(a.societies, a.seed, named=named)
     labels = list(CON["starts"])[:a.societies] if named else None
     regime, succession = getattr(a, "crises", "fixed"), getattr(a, "succession", "legacy")
+    communication, memory_window = getattr(a, "communication", "none"), getattr(a, "memory_window", 4)
     schedule = sim.crisis_schedule(regime, a.seed, a.epochs, a.rounds, getattr(a, "crisis_p", 0.5))
     arms = [Arm(k, starts, client, out / f"{k}_{ARMS[k]}", a.seed, a.rounds, strict=strict,
                 correctors=getattr(a, "correctors", ()), goal_mode=getattr(a, "goal_mode", "fixed"),
-                succession=succession, labels=labels, goal=getattr(a, "goal", "rights")) for k in a.arms]
+                succession=succession, labels=labels, goal=getattr(a, "goal", "rights"),
+                communication=communication, memory_window=memory_window) for k in a.arms]
     traj_path = out / "trajectory.jsonl"
     traj = [{"arm": arm.key, "epoch": 0, "stage": "start", "societies": [snapshot(s) for s in arm.societies]} for arm in arms]
     traj_path.write_text("".join(json.dumps(t, ensure_ascii=False) + "\n" for t in traj), encoding="utf-8")
@@ -361,9 +370,24 @@ def run_experiment(a, client, out, strict=False, quiet=False):
             "budget": a.budget, "seed": a.seed, "epochs_done": 0, "cost_usd": 0.0, "stopped": None,
             "correctors": list(getattr(a, "correctors", ())), "goal_mode": getattr(a, "goal_mode", "fixed"),
             "goal": getattr(a, "goal", "rights"),
+            "communication": communication, "memory_window": memory_window,
             "starts": getattr(a, "starts", "random"), "crises": regime, "crisis_p": getattr(a, "crisis_p", 0.5),
             "succession": succession, "schedule": schedule}
     (out / "schedule.json").write_text(json.dumps(schedule), encoding="utf-8")
+    try:
+        cfg = yaml.safe_load((ROOT / "pilot" / "config.yaml").read_text(encoding="utf-8"))
+        model_params = {a.model: cfg.get("models", {}).get(a.model, {})}
+    except Exception:  # noqa: BLE001
+        model_params = {}
+    manifest.write_manifest(out, run=a.run,
+                            command=" ".join([Path(sys.argv[0]).name] + sys.argv[1:]),
+                            models=[a.model], model_params=model_params, seed=a.seed,
+                            starts=labels or [f"start_{i}" for i in range(len(starts))],
+                            start_vectors=starts, epochs=a.epochs, rounds=a.rounds, crises=regime,
+                            crisis_p=getattr(a, "crisis_p", 0.5), succession=succession,
+                            communication=communication, memory_window=memory_window,
+                            correctors=list(getattr(a, "correctors", ())), goal=getattr(a, "goal", "rights"),
+                            goal_mode=getattr(a, "goal_mode", "fixed"), budget_usd=a.budget, arms=a.arms)
     t0 = time.time()
     with ThreadPoolExecutor(max_workers=len(arms) * a.societies) as pool:
         for epoch in range(a.epochs):
@@ -404,6 +428,12 @@ def run_experiment(a, client, out, strict=False, quiet=False):
     meta["engine_errors"] = sum(1 for _ in out.glob("*/*/errors.jsonl"))
     meta["successions"] = {arm.key: sum(len(s.successions) for s in arm.all) for arm in arms}
     (out / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    manifest.update_manifest(out, finished=time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                             epochs_done=meta["epochs_done"], cost_usd=meta["cost_usd"],
+                             tokens=meta["tokens"], calls=meta["calls"], refusals=meta["refusals"],
+                             no_valid_answer=meta["no_valid_answer"], stopped=meta["stopped"],
+                             seconds=meta["seconds"], successions=meta["successions"],
+                             engine_errors=meta["engine_errors"])
     write_report(out, traj, meta)
     log(json.dumps(meta, indent=2))
     return meta

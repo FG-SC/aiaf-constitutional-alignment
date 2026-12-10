@@ -11,7 +11,7 @@ openrouter:
   limits: {rpm: 600, tpm: 2000000}   # pacing only; OpenRouter answers 429 if a provider is busy
   # Spending cap for this key (set 2026-12-07), shared by every run and process. The running total
   # is kept in budget_ledger; delete or edit that file only to reset it on purpose.
-  budget_usd: 30
+  budget_usd: 50
   budget_ledger: runs/openrouter_spend.json
 
 models:
