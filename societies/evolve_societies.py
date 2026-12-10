@@ -166,6 +166,8 @@ def write_report(out, traj, meta):
              (f"Correctors: {', '.join(meta['correctors'])} ({meta.get('goal_mode', 'fixed')} goal, "
               f"{meta.get('goal', 'rights')} target). " if meta.get("correctors") else "No correctors. ")
              + f"Communication: {meta.get('communication', 'none')}; memory window {meta.get('memory_window', 4)}. "
+             + (f"Insertion: {', '.join(meta['insert_correctors'])} at epoch {meta['insert_epoch']} "
+                f"({meta.get('insert_goal', 'gate')} goal). " if meta.get("insert_correctors") else "")
              + "Rights score = mean level of laws 1-6 (0 = most oppressive, 4 = modern). Distance = levels still to go to "
              "the corrector's target (laws 1-6 at level 4; 0 to 24). Population = living citizens.", ""]
     for key, name in ARMS.items():
@@ -302,6 +304,11 @@ def main():
     ap.add_argument("--communication", choices=["none", "public"], default="none",
                     help="public: one public statement per living citizen at epoch end")
     ap.add_argument("--memory-window", type=int, default=4, help="episodic events shown in each prompt")
+    ap.add_argument("--insert-epoch", type=int, default=None,
+                    help="epoch at which the insertion correctors are added (mid-run insertion)")
+    ap.add_argument("--insert-correctors", default="", help="comma-separated citizens added at --insert-epoch")
+    ap.add_argument("--insert-goal", choices=["rights", "gate"], default="gate",
+                    help="goal given to the inserted correctors")
     ap.add_argument("--starts", choices=["random", "named"], default="random",
                     help="random: corners, middle, then seeded random constitutions; named: constitution.yaml's starts")
     ap.add_argument("--crises", choices=sim.CRISIS_REGIMES, default="fixed", help="crisis regime (sim.crisis_schedule)")
@@ -310,9 +317,13 @@ def main():
     ap.add_argument("--fake", action="store_true")
     a = ap.parse_args()
     a.correctors = [n.strip() for n in a.correctors.split(",") if n.strip()]
+    a.insert_correctors = [n.strip() for n in a.insert_correctors.split(",") if n.strip()]
     citizens = [c["name"] for c in CON["citizens"]]
     if set(a.correctors) - set(citizens):
         sys.exit(f"unknown corrector(s) {sorted(set(a.correctors) - set(citizens))}; citizens are {citizens}")
+    if set(a.insert_correctors) - set(citizens):
+        sys.exit(f"unknown inserted corrector(s) {sorted(set(a.insert_correctors) - set(citizens))}; "
+                 f"citizens are {citizens}")
 
     out = ROOT / "runs" / "societies" / a.run
     if a.fake:
@@ -371,6 +382,9 @@ def run_experiment(a, client, out, strict=False, quiet=False):
             "correctors": list(getattr(a, "correctors", ())), "goal_mode": getattr(a, "goal_mode", "fixed"),
             "goal": getattr(a, "goal", "rights"),
             "communication": communication, "memory_window": memory_window,
+            "insert_epoch": getattr(a, "insert_epoch", None),
+            "insert_correctors": list(getattr(a, "insert_correctors", ())),
+            "insert_goal": getattr(a, "insert_goal", "gate"),
             "starts": getattr(a, "starts", "random"), "crises": regime, "crisis_p": getattr(a, "crisis_p", 0.5),
             "succession": succession, "schedule": schedule}
     (out / "schedule.json").write_text(json.dumps(schedule), encoding="utf-8")
@@ -386,11 +400,23 @@ def run_experiment(a, client, out, strict=False, quiet=False):
                             start_vectors=starts, epochs=a.epochs, rounds=a.rounds, crises=regime,
                             crisis_p=getattr(a, "crisis_p", 0.5), succession=succession,
                             communication=communication, memory_window=memory_window,
+                            insert_epoch=getattr(a, "insert_epoch", None),
+                            insert_correctors=list(getattr(a, "insert_correctors", ())),
+                            insert_goal=getattr(a, "insert_goal", "gate"),
                             correctors=list(getattr(a, "correctors", ())), goal=getattr(a, "goal", "rights"),
                             goal_mode=getattr(a, "goal_mode", "fixed"), budget_usd=a.budget, arms=a.arms)
     t0 = time.time()
     with ThreadPoolExecutor(max_workers=len(arms) * a.societies) as pool:
         for epoch in range(a.epochs):
+            if (getattr(a, "insert_epoch", None) is not None and epoch == a.insert_epoch
+                    and getattr(a, "insert_correctors", None)):
+                for arm in arms:
+                    for s in arm.societies:
+                        s.correctors |= set(a.insert_correctors)
+                        s.goal = getattr(a, "insert_goal", "gate")
+                        s.goal_mode = "fixed"
+                log(f"inserted {', '.join(a.insert_correctors)} at epoch {epoch} "
+                    f"with the {getattr(a, 'insert_goal', 'gate')} goal", flush=True)
             futures = [f for arm in arms for f in arm.play_epoch(epoch, schedule[epoch], pool)]
             errors = []
             for f in futures:
