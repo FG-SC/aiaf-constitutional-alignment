@@ -19,6 +19,7 @@ controller steers a plant.
 | **3-minute video script** | [paper/submission/video_script.md](paper/submission/video_script.md) |
 | **Extended technical report** (13 pages) | [PDF](paper/extended/main.pdf) / [LaTeX](paper/extended/main.tex) |
 | **Curated results** (the evidence) | [reports/README.md](reports/README.md) |
+| **Database** (SQLite snapshot + queries) | [data/README.md](data/README.md) / [queries.sql](data/queries.sql) |
 | **Code guide** (call-by-call mechanics) | [docs/architecture.md](docs/architecture.md) |
 | **Authors and citation** | [AUTHORS.md](AUTHORS.md) / [CITATION.cff](CITATION.cff) / [paper/README.md](paper/README.md) |
 
@@ -259,6 +260,7 @@ societies/                multi-agent societies engine
   comm_report.py          communication x memory report
   drift_report.py         drift field, authority gate, potential trajectories
   insertion_report.py     mid-run insertion report
+  build_db.py             build data/aiaf.sqlite from runs/
   run_phaseA.ps1          phase A 2x2 queue
   run_insertion.ps1       insertion queue
   run_control_queue.ps1   continuous replication queue
@@ -266,10 +268,16 @@ docs/
   README.md               documentation index
   architecture.md         call-by-call guide: layers, prompts, tools, ABM, lifecycle
   potential.md            the convex potential in detail
+  database.md             SQLite schema, build flags and query recipes
 reports/                  curated results (start here)
   README.md               index of the pilot, survey, dynamics and controller reports
+data/
+  aiaf.sqlite             SQLite snapshot: all structured events, call counts, selected call bodies
+  queries.sql             example cross-run queries
+  README.md               what is in the database and how to rebuild it
 scripts/
   build_papers.ps1        build both papers
+  build_db.ps1            build the SQLite database
 AUTHORS.md
 CITATION.cff
 README.md
@@ -397,6 +405,17 @@ Every run is reproducible from its command line. The replay cache (`cache.jsonl`
 resume without paying twice; `RUNNING.lock` prevents two processes from writing the same run folder. The raw
 logs are not in this repository because of size; the curated tables are in `reports/`, and the raw logs are
 available on request.
+
+A **SQLite snapshot** of the experiments is committed at `data/aiaf.sqlite` (all structured events for all
+society runs, call counts for every run, and full prompt bodies for three representative societies), with
+query examples in `data/queries.sql` and schema notes in `docs/database.md`. The raw `runs/` tree is 4.9 GB,
+so the committed DB is a compact snapshot; `societies/build_db.py --full` rebuilds the complete local
+database with every prompt.
+
+```powershell
+.venv\Scripts\python.exe societies\build_db.py --full-detail --out data\aiaf.sqlite
+.venv\Scripts\python.exe societies\build_db.py --full --out data\aiaf_full.sqlite
+```
 
 ## Citation
 

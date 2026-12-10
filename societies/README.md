@@ -18,6 +18,7 @@ through what the citizens read, decide and enforce. See the extended report at
 | `control_abm.py` | Controller prediction from the ABM |
 | `control_report.py` | Controller analysis against a baseline |
 | `manifest.py` | Reproducibility manifest: command, models, params, seed, starts, config hash, code commit |
+| `build_db.py` | Builds `data/aiaf.sqlite` from the raw `runs/` tree (all events, call counts, selected call bodies) |
 | `potential.py` | The convex p-norm + caste log-barrier potential |
 | `comm_report.py` | Communication x memory report (2x2, 3 seeds) |
 | `drift_report.py` | Drift field, authority gate and potential trajectories |
@@ -51,4 +52,6 @@ Every run writes its own directory under `runs/societies/<run>/`: `manifest.json
 
 - [docs/architecture.md](../docs/architecture.md) — call-by-call mechanics.
 - [docs/potential.md](../docs/potential.md) — the potential in detail.
+- [docs/database.md](../docs/database.md) — the SQLite schema and query recipes.
+- [data/README.md](../data/README.md) — the committed database snapshot.
 - [reports/README.md](../reports/README.md) — curated results.

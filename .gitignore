@@ -9,3 +9,8 @@ runs/
 *.log
 .DS_Store
 *.egg-info/
+
+data/aiaf_full.sqlite
+data/*.vacuum
+data/*.sqlite-wal
+data/*.sqlite-shm

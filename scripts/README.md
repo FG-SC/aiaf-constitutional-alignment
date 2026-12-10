@@ -11,3 +11,14 @@ Outputs:
 
 - `paper/submission/short.pdf` (must remain exactly 2 pages)
 - `paper/extended/main.pdf`
+
+# Build the database
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build_db.ps1
+```
+
+Builds `data/aiaf.sqlite` from `runs/` with `--full-detail` (all structured events, final creeds, selected
+call bodies). Use `-Full` for the complete local database with every prompt; keep it out of Git.
+
+See [docs/database.md](../docs/database.md) and [data/README.md](../data/README.md).

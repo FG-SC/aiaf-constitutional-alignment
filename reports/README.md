@@ -5,7 +5,8 @@ reproducible from the code and the commands in the reports.
 
 The official 2-page write-up is [paper/submission/short.pdf](../paper/submission/short.pdf); the extended
 technical report is [paper/extended/main.pdf](../paper/extended/main.pdf). This folder is the detailed
-evidence behind them.
+evidence behind them. For cross-run SQL, use the [SQLite database](../data/README.md) and
+[queries.sql](../data/queries.sql).
 
 | Report | What it covers |
 |---|---|
