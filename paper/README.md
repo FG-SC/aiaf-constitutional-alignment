@@ -1,7 +1,7 @@
 # Paper and hackathon submission
 
 **Constitutional Alignment: Steering Self-Improving LLM Societies with Convex Potentials**
-Felipe Gabriel --- AI Alignment Hackathon in Brazil 2026, Track 1: Swarms and multi-agent systems.
+Felipe Gabriel and Lays Rodrigues de Deus --- AI Alignment Hackathon in Brazil 2026, Track 1: Swarms and multi-agent systems.
 
 ## Files
 
