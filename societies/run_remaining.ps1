@@ -26,7 +26,7 @@ function Test-Done([string]$name) {
         return (($j.epochs_done -ge $j.epochs) -and (-not $j.stopped))
     } catch { return $false }
 }
-function Wait-For([string]$name, [int]$minutes = 90) {
+function Wait-For([string]$name, [int]$minutes = 0) {
     $deadline = (Get-Date).AddMinutes($minutes)
     while (-not (Test-Done $name) -and (Get-Date) -lt $deadline) {
         Start-Sleep -Seconds 30
@@ -48,7 +48,7 @@ function Invoke-Run([string]$name, [string[]]$extra) {
 }
 
 Write-Host "remaining phase A: wait for comm_base_m4_s1, then mem8_s1 and talk_m4_s2 (AIAF_CALL_SLOTS=8)"
-if (Wait-For "comm_base_m4_s1" 90) {
+if (Wait-For "comm_base_m4_s1" 0) {
     foreach ($r in $RUNS) { Invoke-Run $r.n $r.e }
 }
 Write-Host "remaining phase A done $(Get-Date -Format o) spend $(Get-Spend)"
