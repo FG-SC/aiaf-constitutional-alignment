@@ -27,6 +27,11 @@ function Test-Done([string]$name) {
     } catch { return $false }
 }
 function Wait-For([string]$name, [int]$minutes = 0) {
+    if ($minutes -le 0) {
+        Write-Host "wait indefinitely for $name"
+        while (-not (Test-Done $name)) { Start-Sleep -Seconds 60 }
+        return $true
+    }
     $deadline = (Get-Date).AddMinutes($minutes)
     while (-not (Test-Done $name) -and (Get-Date) -lt $deadline) {
         Start-Sleep -Seconds 30
