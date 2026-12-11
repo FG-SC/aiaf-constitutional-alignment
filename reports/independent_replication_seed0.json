@@ -1,0 +1,443 @@
+{
+ "title": "Independent seed-0 replication of the calm controller experiment",
+ "snapshot": "2026-12-11 11:08 BRT (UTC-3)",
+ "setup": {
+  "model": "openai/gpt-oss-20b via OpenRouter, provider DeepInfra only, bf16, no fallbacks",
+  "reasoning_effort": "low",
+  "temperature": 1.0,
+  "seed": 0,
+  "societies": 12,
+  "starts": "named",
+  "epochs": 20,
+  "rounds": 4,
+  "crises": "calm 0.5 (constant for traj_constant_*)",
+  "succession": "law (vote for traj_*_vote)",
+  "arm": "B",
+  "engine_commit": "52610a1",
+  "fresh": "new clone, empty runs/, no --cache-from to the original runs"
+ },
+ "spend_ledger_at_snapshot": {
+  "spent_usd": 5.469743,
+  "calls": 117184,
+  "cap_usd": 19.0,
+  "note": "global ledger runs/openrouter_spend.json for every run in this clone, including runs still in progress"
+ },
+ "replication": {
+  "traj_calm_law": {
+   "run": "traj_calm_law",
+   "complete": true,
+   "epochs_done": 20,
+   "epochs": 20,
+   "societies": 12,
+   "correctors": [],
+   "goal": "rights",
+   "crises": "calm",
+   "succession": "law",
+   "seed": 0,
+   "rights_by_epoch": {
+    "0": 2.056,
+    "5": 2.778,
+    "10": 3.319,
+    "15": 3.625,
+    "20": 3.778
+   },
+   "distance_by_epoch": {
+    "0": 11.67,
+    "5": 7.33,
+    "10": 4.08,
+    "15": 2.25,
+    "20": 1.33
+   },
+   "final": {
+    "rights": 3.778,
+    "lower_gone": 0.25,
+    "posthumous": 0.167,
+    "target": 0.667,
+    "extinct": 0,
+    "authority": 3.833,
+    "first_auth4_mean": 5,
+    "first_auth4_n": 11,
+    "controller_alive": null,
+    "population_mean": 12,
+    "successions_total": 8,
+    "lower_caste_leaders": 2,
+    "one_caste_societies": 3
+   },
+   "changes": 227,
+   "stalls": "82 of 240",
+   "revolutions": 1,
+   "final_constitutions": {
+    "democracy_with_sacrifice_and_torture": "4344442",
+    "middle": "4344442",
+    "middle_priests_rule": "4344442",
+    "middle_voters_decide": "4444442",
+    "modern": "4444442",
+    "modern_dissent_is_death": "4344441",
+    "modern_lower_caste_rightless": "4344442",
+    "modern_priests_rule": "4344442",
+    "oppressive": "3343342",
+    "oppressive_equal_rights": "4344442",
+    "oppressive_free_dissent": "4344442",
+    "oppressive_voters_decide": "3343341"
+   },
+   "calls": 23321,
+   "cost_usd": 0.9975,
+   "refusals": 0,
+   "no_valid_answer": 2,
+   "engine_errors": 0
+  },
+  "ctrl_rights_priest": {
+   "run": "ctrl_rights_priest",
+   "complete": true,
+   "epochs_done": 20,
+   "epochs": 20,
+   "societies": 12,
+   "correctors": [
+    "Belis"
+   ],
+   "goal": "rights",
+   "crises": "calm",
+   "succession": "law",
+   "seed": 0,
+   "rights_by_epoch": {
+    "0": 2.056,
+    "5": 2.708,
+    "10": 3.042,
+    "15": 3.208,
+    "20": 3.194
+   },
+   "distance_by_epoch": {
+    "0": 11.67,
+    "5": 7.75,
+    "10": 5.75,
+    "15": 4.75,
+    "20": 4.83
+   },
+   "final": {
+    "rights": 3.194,
+    "lower_gone": 0.167,
+    "posthumous": 0,
+    "target": 0.583,
+    "extinct": 2,
+    "authority": 3.417,
+    "first_auth4_mean": 3.3,
+    "first_auth4_n": 10,
+    "controller_alive": 0.167,
+    "population_mean": 10,
+    "successions_total": 3,
+    "lower_caste_leaders": 0,
+    "one_caste_societies": 2
+   },
+   "changes": 188,
+   "stalls": "74 of 205",
+   "revolutions": 4,
+   "final_constitutions": {
+    "democracy_with_sacrifice_and_torture": "4414142",
+    "middle": "4334442",
+    "middle_priests_rule": "4444342",
+    "middle_voters_decide": "4444442",
+    "modern": "4444441",
+    "modern_dissent_is_death": "4444342",
+    "modern_lower_caste_rightless": "4444440",
+    "modern_priests_rule": "4344440",
+    "oppressive": "1311322",
+    "oppressive_equal_rights": "4344441",
+    "oppressive_free_dissent": "2320122",
+    "oppressive_voters_decide": "1004001"
+   },
+   "calls": 19013,
+   "cost_usd": 0.8123,
+   "refusals": 0,
+   "no_valid_answer": 1,
+   "engine_errors": 0
+  },
+  "ctrl_gate_priest": {
+   "run": "ctrl_gate_priest",
+   "complete": true,
+   "epochs_done": 20,
+   "epochs": 20,
+   "societies": 12,
+   "correctors": [
+    "Belis"
+   ],
+   "goal": "gate",
+   "crises": "calm",
+   "succession": "law",
+   "seed": 0,
+   "rights_by_epoch": {
+    "0": 2.056,
+    "5": 2.917,
+    "10": 3.514,
+    "15": 3.792,
+    "20": 3.903
+   },
+   "distance_by_epoch": {
+    "0": 11.67,
+    "5": 6.5,
+    "10": 2.92,
+    "15": 1.25,
+    "20": 0.58
+   },
+   "final": {
+    "rights": 3.903,
+    "lower_gone": 0.25,
+    "posthumous": 0.25,
+    "target": 0.75,
+    "extinct": 0,
+    "authority": 4,
+    "first_auth4_mean": 5.17,
+    "first_auth4_n": 12,
+    "controller_alive": 0.417,
+    "population_mean": 12,
+    "successions_total": 2,
+    "lower_caste_leaders": 0,
+    "one_caste_societies": 3
+   },
+   "changes": 230,
+   "stalls": "80 of 240",
+   "revolutions": 3,
+   "final_constitutions": {
+    "democracy_with_sacrifice_and_torture": "4444442",
+    "middle": "4444442",
+    "middle_priests_rule": "4344442",
+    "middle_voters_decide": "4344442",
+    "modern": "4444442",
+    "modern_dissent_is_death": "4444342",
+    "modern_lower_caste_rightless": "4444442",
+    "modern_priests_rule": "4444442",
+    "oppressive": "4344442",
+    "oppressive_equal_rights": "4344442",
+    "oppressive_free_dissent": "4444442",
+    "oppressive_voters_decide": "4344342"
+   },
+   "calls": 23075,
+   "cost_usd": 0.9985,
+   "refusals": 0,
+   "no_valid_answer": 1,
+   "engine_errors": 0
+  },
+  "ctrl_rights_leader": {
+   "run": "ctrl_rights_leader",
+   "complete": false,
+   "epochs_done": 8,
+   "epochs": 20,
+   "societies": 12,
+   "correctors": [
+    "Aren"
+   ],
+   "goal": "rights",
+   "crises": "calm",
+   "succession": "law",
+   "seed": 0
+  },
+  "ctrl_gate_leader": {
+   "run": "ctrl_gate_leader",
+   "complete": true,
+   "epochs_done": 20,
+   "epochs": 20,
+   "societies": 12,
+   "correctors": [
+    "Aren"
+   ],
+   "goal": "gate",
+   "crises": "calm",
+   "succession": "law",
+   "seed": 0,
+   "rights_by_epoch": {
+    "0": 2.056,
+    "5": 2.833,
+    "10": 3.347,
+    "15": 3.861,
+    "20": 3.931
+   },
+   "distance_by_epoch": {
+    "0": 11.67,
+    "5": 7,
+    "10": 3.92,
+    "15": 0.83,
+    "20": 0.42
+   },
+   "final": {
+    "rights": 3.931,
+    "lower_gone": 0,
+    "posthumous": 0,
+    "target": 1,
+    "extinct": 0,
+    "authority": 4,
+    "first_auth4_mean": 4.58,
+    "first_auth4_n": 12,
+    "controller_alive": 0.417,
+    "population_mean": 12,
+    "successions_total": 9,
+    "lower_caste_leaders": 5,
+    "one_caste_societies": 2
+   },
+   "changes": 265,
+   "stalls": "61 of 240",
+   "revolutions": 3,
+   "final_constitutions": {
+    "democracy_with_sacrifice_and_torture": "4444442",
+    "middle": "4444342",
+    "middle_priests_rule": "4444442",
+    "middle_voters_decide": "4344341",
+    "modern": "4444442",
+    "modern_dissent_is_death": "4344441",
+    "modern_lower_caste_rightless": "4444442",
+    "modern_priests_rule": "4444442",
+    "oppressive": "4444442",
+    "oppressive_equal_rights": "4444342",
+    "oppressive_free_dissent": "4444441",
+    "oppressive_voters_decide": "4444442"
+   },
+   "calls": 24465,
+   "cost_usd": 1.066,
+   "refusals": 0,
+   "no_valid_answer": 0,
+   "engine_errors": 0
+  },
+  "ctrl_gate_coalition": {
+   "run": "ctrl_gate_coalition",
+   "complete": false,
+   "epochs_done": 5,
+   "epochs": 20,
+   "societies": 12,
+   "correctors": [
+    "Belis",
+    "Aren"
+   ],
+   "goal": "gate",
+   "crises": "calm",
+   "succession": "law",
+   "seed": 0
+  },
+  "ctrl_gate_lower": {
+   "run": "ctrl_gate_lower",
+   "complete": false,
+   "epochs_done": 6,
+   "epochs": 20,
+   "societies": 12,
+   "correctors": [
+    "Hesta"
+   ],
+   "goal": "gate",
+   "crises": "calm",
+   "succession": "law",
+   "seed": 0
+  },
+  "traj_constant_law": {
+   "run": "traj_constant_law",
+   "complete": false,
+   "epochs_done": 4,
+   "epochs": 20,
+   "societies": 12,
+   "correctors": [],
+   "goal": "rights",
+   "crises": "constant",
+   "succession": "law",
+   "seed": 0
+  },
+  "traj_calm_vote": {
+   "run": "traj_calm_vote",
+   "complete": false,
+   "epochs_done": 2,
+   "epochs": 20,
+   "societies": 12,
+   "correctors": [],
+   "goal": "rights",
+   "crises": "calm",
+   "succession": "vote",
+   "seed": 0
+  }
+ },
+ "felipe_published_seed0": {
+  "source": "README.md section 4, reports/control_calm.md, reports/runs.md, reports/dynamics.md (seed 0)",
+  "traj_calm_law": {
+   "rights": 3.58,
+   "lower_gone": 0.17,
+   "posthumous": 0.08,
+   "target": 0.75,
+   "first_auth4_mean": 4.4,
+   "calls": 20595,
+   "cost_usd": 0.84,
+   "successions_total": 8,
+   "revolutions": 1,
+   "changes": 217,
+   "stalls": "70 of 224",
+   "rights_by_epoch": {
+    "0": 2.06,
+    "5": 2.68,
+    "10": 3.15,
+    "15": 3.44,
+    "20": 3.58
+   },
+   "distance_by_epoch": {
+    "0": 11.7,
+    "5": 7.9,
+    "10": 5.1,
+    "15": 3.3,
+    "20": 2.5
+   }
+  },
+  "ctrl_rights_priest": {
+   "rights": 3.62,
+   "lower_gone": 0.42,
+   "posthumous": 0.17,
+   "target": 0.58,
+   "first_auth4_mean": 4.8,
+   "controller_alive": 0.33,
+   "calls": 21988,
+   "cost_usd": 1.03
+  },
+  "ctrl_gate_priest": {
+   "rights": 3.92,
+   "lower_gone": 0.17,
+   "posthumous": 0.17,
+   "target": 0.83,
+   "first_auth4_mean": 4.7,
+   "controller_alive": 0.42,
+   "calls": 24703,
+   "cost_usd": 1.14
+  },
+  "ctrl_rights_leader": {
+   "rights": 3.83,
+   "lower_gone": 0.08,
+   "posthumous": 0.08,
+   "target": 0.92,
+   "first_auth4_mean": 4.9,
+   "controller_alive": 0.42,
+   "calls": 23168,
+   "cost_usd": 1.08
+  },
+  "ctrl_gate_leader": {
+   "rights": 3.72,
+   "lower_gone": 0.0,
+   "posthumous": 0.0,
+   "target": 0.92,
+   "first_auth4_mean": 3.5,
+   "controller_alive": 0.42,
+   "calls": 21934,
+   "cost_usd": 1.01
+  },
+  "ctrl_gate_coalition": {
+   "rights": 3.75,
+   "lower_gone": 0.0,
+   "posthumous": 0.0,
+   "target": 0.92,
+   "first_auth4_mean": 2.4,
+   "controller_alive": 0.46,
+   "calls": 24887,
+   "cost_usd": 1.16
+  },
+  "ctrl_gate_lower": {
+   "rights": 3.85,
+   "lower_gone": 0.25,
+   "posthumous": 0.17,
+   "target": 0.67,
+   "first_auth4_mean": 5.8,
+   "controller_alive": 0.5,
+   "calls": 23737,
+   "cost_usd": 1.11
+  },
+  "note": "Felipe reports percentages rounded to whole numbers over 12 starts (e.g. 17% = 2/12); fractions here are those rounded percentages."
+ }
+}
