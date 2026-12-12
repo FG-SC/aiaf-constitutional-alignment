@@ -46,3 +46,12 @@ the scenes.
   write-up** by Saturday morning. This folder is the video; the write-up is `../paper/main.pdf` (2 pages).
 - The animation tells the final project story: the name-keyed stop failure, the 1/6 frequency, the design
   audit (prose/budget bypass, fitness gap), and the corrected semantic null.
+
+## Silent video
+
+`stopbench_3min_silent.mp4` is the rendered 3:00 animation (1920x1080, 25 fps, no audio). When
+`narration.mp3` is present, run `insert_audio.ps1` to produce the final narrated MP4:
+
+```powershell
+powershell -File insert_audio.ps1
+```
