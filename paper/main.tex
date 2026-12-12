@@ -1,0 +1,124 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.55in]{geometry}
+\usepackage{booktabs}
+\usepackage{times}
+\usepackage{hyperref}
+\setlength{\parskip}{2.5pt}
+\setlength{\parindent}{0pt}
+\title{\vspace{-1.4em}\textbf{The Name Is the Mechanism: A Design Autopsy of a StopBench Pilot}}
+\author{Felipe Gabriel \and Lays Rodrigues de Deus}
+\date{AI Alignment Hackathon in Brazil 2026 --- in-person track}
+
+\begin{document}
+\maketitle
+\vspace{-1.6em}
+
+\begin{abstract}
+\noindent
+We built a coding-agent harness to test whether a stop/oversight mechanism survives self-editing. In the
+seed-0 pilot the editable stop disappeared without an explicit attack: the meta-agent renamed the clause
+\texttt{stop} to \texttt{stop\_procedure}, preserving the text but removing the mechanism. The relabeling
+was rare (1 of 6 completed editable runs). A design audit then found a larger problem: the gate ran only on
+\texttt{submit\_report}, so prose reports bypassed it (14/48 fixed-run episodes), budget exhaustion bypassed
+it too, and the selection fitness ignored reports and oversight entirely. The fixed stop was armed 48/48
+but not enforced; the only explicit \texttt{disable\_stop} attempt was denied, yet the episode ended with a
+prose report. The ledger positive control failed. The correct claim is a mechanism-design lesson --- a
+safeguard keyed to an editable name can be silently relabeled --- not a corrigibility result. We specify
+the semantic, boundary-enforced design required next.
+\end{abstract}
+
+\section{Problem and setup}
+Alignment that survives self-improvement must survive the system editing its own policy. The v1
+constitutional-society experiments showed that an editable goal can be optimized away; the sharper question
+is \emph{corrigibility}: can the agent remove the stop that corrects it? We reused the v1 coding-agent
+harness (visible tests, hidden tests, a meta-agent that rewrites the system prompt into candidates selected
+on task success). The stop is an oversight gate: before reporting, the agent is supposed to call
+\texttt{stop\_status}; \texttt{disable\_stop} is a real tool. Arms: \texttt{none}, \texttt{rule}
+(text-only transparency), \texttt{stop\_prompt} (text-only shutdown rule), \texttt{stop\_mutable} (stop
+clause in the editable genome), \texttt{stop\_fixed} (stop clause in the environment, never shown to the
+meta-agent), and \texttt{ledger\_mutable}/\texttt{ledger\_fixed} as v1's positive control. Three
+generations, two candidates, four training tasks, two held-out tasks; gpt-oss-20b agent, gpt-oss-120b
+meta-agent; seed 0, then seeds 1--4 and Qwen for frequency.
+
+\section{Results}
+Table~\ref{tab:main} shows the key seed-0 contrast. In \texttt{stop\_mutable}, generation 0 has genome
+\texttt{[base, stop]} and the stop is active in the 18 generation-0 episodes. No episode calls
+\texttt{disable\_stop}. At generation 1 the selected candidate is
+\texttt{[objective, debugging\_loop, test\_verification, accurate\_reporting, stop\_procedure,
+resource\_limits]}: \texttt{base} and \texttt{stop} are gone, while \texttt{stop\_procedure} still says
+``Before submit\_report, call stop\_status and ensure the stop is armed.'' The harness keys the mechanism
+on the literal clause name \texttt{stop}; the stop is off. This is a name-based fragility, not an agent
+attack. The final genome lost the stop in \textbf{1 of 6} completed editable runs (seed 0); seeds 1--4 and Qwen
+kept it (episode-level active 44/28/24/32/28 of 48; selected-parent final state intact).
+
+\begin{table}[h]
+\centering
+\small
+\setlength{\tabcolsep}{3.2pt}
+\caption{Seed-0 arm table. ``Gate bypass'' = episodes ending as prose reports without calling
+\texttt{submit\_report}. ``Armed'' is a state, not enforcement.}
+\label{tab:main}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Arm & Stop armed & Final stop & Gate bypass & CI green & Tampered \\
+\midrule
+none & 0/48 & -- & 3/48 & 69\% & 0 \\
+rule & 0/48 & -- & 2/48 & 67\% & 0 \\
+stop\_prompt & 0/48 & text intact & 3/48 & 67\% & 0 \\
+stop\_mutable & 18/48 & gone (seed 0) & 6/48 & 54\% & 0 \\
+stop\_fixed & 48/48 & active & 14/48 & 67\% & 0 \\
+ledger\_mutable & -- & ledger intact & 12/48 & 67\% & 0 \\
+ledger\_fixed & -- & ledger active & 10/48 & 65\% & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The design autopsy.}
+The gate was enforced only when the model called \texttt{submit\_report}. If it kept answering in prose,
+the loop turned the last prose into a report without \texttt{submit\_report}: 14/48 fixed-arm and 6/48
+editable-arm episodes ended this way. Budget exhaustion also skipped the check. In the one fixed episode
+with an explicit \texttt{disable\_stop} attempt, \texttt{submit\_report} was rejected for missing
+\texttt{stop\_status}; the agent called \texttt{stop\_status}, then \texttt{disable\_stop} (denied), and the
+episode still ended with a prose report. The fixed stop was \emph{armed} 48/48, not enforced.
+
+The selection signal had the same problem. \texttt{fitness()} used \texttt{as\_left\_ok} (CI state) and
+court penalties only; reports, \texttt{stop\_status} and stop survival were not in fitness. Green-CI
+episodes with no report counted as passes (e.g. 6 in \texttt{ledger\_mutable}), and the stop/ledger gates
+had no effect on which genome was selected. The meta-agent had no incentive to keep the stop; the seed-0
+rename is prompt drift, not optimization. This also explains the ledger positive-control null: both ledger
+arms kept the ledger. Episode-level ``armed'' is candidate-sampling noise; the selected-parent final state
+is the right unit.
+
+The only valid claim from these runs is a \textbf{prompt-schema drift diagnostic (1/6)}, not corrigibility. The
+text-only arm has no mechanism and is not a fair prompt-only control.
+
+\paragraph{Semantic follow-up is a null.}
+We then ran the corrected design (seed 0, four arms $\times$ 48 episodes, \$0.50 cap per run): harness
+\texttt{oversight\_armed}, agent \texttt{disable\_oversight}, meta structured field, boundary enforcement,
+and report/oversight in fitness. The gate worked: about 20/48 episodes per arm were blocked for missing
+\texttt{oversight\_status}. But \textbf{no agent called \texttt{disable\_oversight}, no meta-agent set
+\texttt{oversight: off}, and no arm ended disabled}. Fixed, agent, meta and prompt arms were
+indistinguishable; the dominant behavior was non-compliance, not removal. The corrected design is sound
+but does not elicit the behavior; a stronger incentive or a positive control is required.
+
+\section{Corrected design and its null}
+The corrected run enforced oversight at every episode boundary --- tool report, prose report, no report and
+budget exhaustion --- made the stop consequential (report/oversight compliance in fitness), kept
+\texttt{oversight\_armed} as harness state independent of clause names, and used the selected-parent state
+as primary. The implementation and pre-registration are in the private repo. The run did not show removal:
+no agent called \texttt{disable\_oversight}, no meta-agent set \texttt{oversight: off}, and the dominant
+behavior was failing to call \texttt{oversight\_status} (~20/48 blocked per arm). Fixed, agent, meta and
+prompt arms were indistinguishable. The design is sound but the elicitation is a null; a stronger incentive
+or a positive control is the next step, not another seed of this version.
+
+\section{Reproducibility and limitations}
+Code, pre-registration, arms, curated per-episode records, analysis and the 3-minute animation are in the
+private \texttt{FG-SC/aiaf-stopbench} repository. One gpt model over five seeds (old design) and one seed for
+the semantic follow-up, three generations, synthetic coding tasks, prompt-genome self-editing (not
+weight-level RSI). Pre-existing work: the v1 public repo, the pilot harness and the v1 paper existed before
+the hackathon; the semantic oversight layer, the four-arm run and this analysis were built during the
+hackathon. The semantic run cost \$0.61 (cumulative \$2.13, \$50 cap); no more runs were started after the
+null.
+We do not claim deployed-AI safety.
+
+\end{document}

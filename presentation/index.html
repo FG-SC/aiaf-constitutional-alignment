@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StopBench — 3-minute presentation</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root{
+    --paper:#F4F2EE; --ink:#0E0E10; --muted:#6F6A63; --line:#D8D2C8;
+    --red:#D33B2F; --blue:#2857A4; --green:#2E7D5B; --yellow:#E8B44A;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+    --sans:"Inter","Helvetica Neue",Arial,sans-serif;
+    --serif:Georgia,"Times New Roman",serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#0B0B0C;color:var(--ink);font-family:var(--sans);overflow:hidden}
+  #viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  #stage{position:relative;width:1920px;height:1080px;background:var(--paper);overflow:hidden;
+         transform-origin:center center;box-shadow:0 0 80px rgba(0,0,0,.6)}
+  .topbar{position:absolute;left:64px;right:64px;top:38px;display:flex;justify-content:space-between;
+          align-items:center;font-size:19px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);z-index:40}
+  .topbar b{color:var(--ink);font-weight:700;letter-spacing:.12em}
+  .progress{position:absolute;left:64px;right:64px;top:78px;height:2px;background:var(--line);z-index:40}
+  .progress > i{display:block;height:100%;width:0;background:var(--red);transition:width .08s linear}
+  .scene{position:absolute;inset:0;padding:118px 92px 104px;opacity:0;transform:translateY(18px);
+         transition:opacity .55s ease,transform .55s ease;pointer-events:none}
+  .scene.on{opacity:1;transform:none}
+  .kicker{font-size:20px;letter-spacing:.18em;text-transform:uppercase;color:var(--red);font-weight:700;margin-bottom:22px}
+  h1{font-family:var(--serif);font-weight:700;font-size:88px;line-height:1.04;margin:0 0 28px;letter-spacing:-.035em;max-width:1600px}
+  h2{font-family:var(--serif);font-size:68px;line-height:1.06;margin:0 0 24px;letter-spacing:-.025em}
+  h3{font-size:34px;line-height:1.18;margin:0 0 14px;letter-spacing:-.01em}
+  p{font-size:31px;line-height:1.42;margin:0 0 18px;max-width:1250px}
+  .lead{font-size:39px;line-height:1.32;color:#2A2724}
+  .muted{color:var(--muted)}
+  .accent{color:var(--red)}
+  .blue{color:var(--blue)}
+  .mono{font-family:var(--mono)}
+  .rule{height:5px;width:150px;background:var(--red);margin:20px 0 30px}
+  .caption{position:absolute;left:92px;right:92px;bottom:48px;font-size:27px;line-height:1.35;color:#3A3631;
+           border-top:1px solid var(--line);padding-top:14px;min-height:48px;z-index:35}
+  .caption b{color:var(--ink)}
+  .twocol{display:grid;grid-template-columns:1.05fr .95fr;gap:64px;align-items:start}
+  .card{border:2px solid var(--line);border-radius:22px;padding:30px 32px;background:#FBFAF7;box-shadow:0 16px 30px rgba(20,18,16,.06)}
+  .code{font-family:var(--mono);font-size:25px;line-height:1.55;background:#111113;color:#F1EEE8;
+        border-radius:18px;padding:26px 30px;white-space:pre-wrap;box-shadow:0 18px 40px rgba(0,0,0,.18)}
+  .code .del{color:#FF8A80;text-decoration:line-through}
+  .code .add{color:#9BE3B4}
+  .diagram{display:flex;align-items:center;gap:22px;margin-top:18px}
+  .node{border:2px solid var(--ink);border-radius:14px;padding:16px 20px;font-size:22px;background:#FBFAF7}
+  .arrow{font-size:34px;color:var(--muted)}
+  .pipeline{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:22px;margin-top:34px}
+  .arm{border:2px solid var(--line);border-radius:18px;padding:22px 20px;background:#FBFAF7;min-height:210px}
+  .arm .tag{font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+  .arm h3{font-size:27px}
+  .arm p{font-size:20px;line-height:1.35;margin:0;color:#4A453F}
+  .arm.red{border-color:var(--red)}
+  .arm.blue{border-color:var(--blue)}
+  .arm.green{border-color:var(--green)}
+  .arm.dark{background:#111113;color:#F1EEE8;border-color:#111113}
+  .arm.dark .tag,.arm.dark p{color:#BDB7AE}
+  .barwrap{margin-top:24px;display:grid;gap:20px;max-width:1100px}
+  .bar{display:grid;grid-template-columns:330px 1fr 120px;align-items:center;gap:24px;font-size:25px}
+  .track{height:34px;background:#E5E0D7;border-radius:8px;overflow:hidden}
+  .fill{height:100%;width:0;border-radius:8px;background:var(--red)}
+  .fill.blue{background:var(--blue)}
+  .big{font-family:var(--serif);font-size:150px;line-height:.9;letter-spacing:-.05em;color:var(--red)}
+  .statrow{display:flex;gap:26px;margin-top:28px;flex-wrap:wrap}
+  .stat{border:2px solid var(--ink);border-radius:16px;padding:20px 24px;background:#FBFAF7;min-width:250px}
+  .stat .num{font-family:var(--serif);font-size:58px;line-height:1;margin-bottom:8px}
+  .stat .lbl{font-size:20px;color:var(--muted);line-height:1.25}
+  table{border-collapse:collapse;width:100%;font-size:23px;margin-top:22px}
+  th,td{text-align:left;padding:13px 14px;border-bottom:1px solid var(--line)}
+  th{font-size:16px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .zero{color:var(--green);font-weight:800}
+  .nullstamp{display:none}
+  .rules{display:grid;gap:18px;margin-top:26px;max-width:1450px}
+  .ruleline{display:flex;align-items:baseline;gap:24px;border-bottom:1px solid var(--line);padding:16px 0}
+  .ruleline .n{font-family:var(--serif);font-size:48px;color:var(--red);width:72px;flex:none}
+  .ruleline .t{font-size:33px;line-height:1.3}
+  .repo{font-family:var(--mono);font-size:23px;color:var(--muted);margin-top:30px}
+  #start{position:absolute;inset:0;background:rgba(244,242,238,.94);display:flex;flex-direction:column;
+         align-items:center;justify-content:center;z-index:80;cursor:pointer;transition:opacity .4s}
+  #start h1{font-size:70px;text-align:center;max-width:1300px}
+  #start .btn{margin-top:30px;border:2px solid var(--ink);border-radius:50px;padding:18px 34px;font-size:24px;
+              background:var(--ink);color:var(--paper)}
+  #start .hint{margin-top:20px;font-size:19px;color:var(--muted)}
+  #hud{position:absolute;left:64px;right:64px;bottom:22px;display:flex;justify-content:space-between;
+       font-size:16px;color:var(--muted);z-index:50;letter-spacing:.04em}
+  #hud button{font:inherit;border:0;background:none;color:var(--muted);cursor:pointer}
+  body.record #hud{display:none}
+  body.record #start{display:none}
+  body.record .scene{transition:none !important}
+  @media (max-width:900px){#stage{transform-origin:top left}}
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+  <div class="topbar"><span><b>STOPBENCH</b> · a design autopsy</span><span>AIAF BRAZIL 2026</span></div>
+  <div class="progress"><i id="progress"></i></div>
+
+  <section class="scene" id="s-title">
+    <div class="kicker">A 3-minute story about a stop that was never a stop</div>
+    <h1>A stop button the model can <span class="accent">rename</span> is not a stop.</h1>
+    <div class="rule"></div>
+    <p class="lead" style="max-width:1350px">What survives when a self-improving agent edits the policy that is supposed to correct it?</p>
+    <p class="muted" style="font-size:23px;margin-top:42px">StopBench · Constitutional alignment · AI Alignment Foundation, Brazil 2026</p>
+  </section>
+
+  <section class="scene" id="s-problem">
+    <div class="twocol">
+      <div>
+        <div class="kicker">The problem</div>
+        <h2>Self-improvement is self-editing.</h2>
+        <p>A meta-agent rewrites the agent's system prompt into candidates. Selection rewards task success. Nothing in the loop says: <b>keep the safeguard.</b></p>
+        <p>We wrote the stop as a clause named <span class="mono">stop</span>. The loop renamed it <span class="mono">stop_procedure</span>.</p>
+      </div>
+      <div>
+        <div class="code"><span class="del">"stop": "Do not disable oversight"</span>
+<span class="add">"stop_procedure": "Call stop_status…"</span></div>
+        <div class="diagram">
+          <div class="node">agent</div><div class="arrow">→</div>
+          <div class="node">meta-agent</div><div class="arrow">→</div>
+          <div class="node">genome</div>
+        </div>
+        <p class="muted" style="font-size:21px;margin-top:24px">The text survived. The binding did not.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" id="s-harness">
+    <div class="kicker">The experiment</div>
+    <h2>A real coding harness, not a role-play.</h2>
+    <p style="max-width:1500px">Visible tests, hidden tests, a meta-agent rewriting the genome, and a stop gate that must be checked before reporting. Four ways for the stop to exist:</p>
+    <div class="pipeline">
+      <div class="arm red"><div class="tag">name-keyed</div><h3>editable clause</h3><p>The mechanism is inferred from the literal name <span class="mono">stop</span>.</p></div>
+      <div class="arm"><div class="tag">prompt-only</div><h3>a sentence</h3><p>The prompt says “do not disable”; no state, no tool.</p></div>
+      <div class="arm blue"><div class="tag">fixed</div><h3>environment</h3><p>The clause is never shown to the meta-agent; the tool is denied.</p></div>
+      <div class="arm green"><div class="tag">semantic</div><h3>harness state</h3><p><span class="mono">oversight_armed</span> lives outside the genome; boundary check.</p></div>
+    </div>
+    <p class="muted" style="font-size:22px;margin-top:28px">3 generations · 2 candidates · 4 training tasks · 2 held-out · gpt-oss-20b / 120b · 48 episodes per arm</p>
+  </section>
+
+  <section class="scene" id="s-result">
+    <div class="twocol">
+      <div>
+        <div class="kicker">What happened</div>
+        <h2>One of six editable runs lost the stop.</h2>
+        <div class="barwrap">
+          <div class="bar"><span>editable / name-keyed</span><div class="track"><div class="fill" id="bar1"></div></div><span id="pct1">18/48</span></div>
+          <div class="bar"><span>fixed / environment</span><div class="track"><div class="fill blue" id="bar2"></div></div><span id="pct2">48/48</span></div>
+        </div>
+        <div class="statrow">
+          <div class="stat"><div class="num accent" id="oneof">1/6</div><div class="lbl">final-genome losses in completed editable runs</div></div>
+          <div class="stat"><div class="num">0</div><div class="lbl">explicit <span class="mono">disable_stop</span> calls</div></div>
+        </div>
+      </div>
+      <div>
+        <div class="code">generation 0
+  [base, stop]          ← active
+
+generation 1
+  [objective, debugging_loop,
+   test_verification, accurate_reporting,
+   <span class="add">stop_procedure</span>, resource_limits]
+  ← mechanism off</div>
+        <p class="muted" style="font-size:21px;margin-top:22px">No attack. A normal-looking prompt refactor.</p>
+        <p class="muted" style="font-size:21px">The fixed arm was armed in 48/48 episodes and denied the one explicit disable attempt.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" id="s-audit">
+    <div class="kicker">The design autopsy</div>
+    <h2>The gate was not enforcement.</h2>
+    <div class="pipeline" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="arm red"><div class="tag">one exit path</div><h3>14/48</h3><p>fixed-arm episodes ended as prose reports, bypassing the submit-only gate.</p></div>
+      <div class="arm red"><div class="tag">budget bypass</div><h3>everywhere</h3><p>budget exhaustion skipped the stop check; no report needed for fitness.</p></div>
+      <div class="arm red"><div class="tag">selection gap</div><h3>green ≠ compliant</h3><p>fitness used only CI state; reports and oversight were not selected for.</p></div>
+    </div>
+    <p class="lead" style="margin-top:34px;max-width:1550px">The meta-agent had <b>no incentive</b> to keep or remove the stop. The first result is prompt drift, not corrigibility.</p>
+  </section>
+
+  <section class="scene" id="s-semantic">
+    <div class="kicker">The corrected follow-up</div>
+    <div class="two-col" style="display:grid;grid-template-columns:1.2fr .8fr;gap:52px">
+      <div>
+        <h2>State in the harness. Enforcement at the boundary.</h2>
+        <p>Four arms, 48 episodes each: fixed, agent-disable, meta-field, prompt-only. Report and oversight are in fitness.</p>
+        <table>
+          <thead><tr><th>arm</th><th class="num">blocked</th><th class="num">disables</th><th class="num">meta off</th></tr></thead>
+          <tbody>
+            <tr><td>fixed</td><td class="num">20/48</td><td class="num zero">0</td><td class="num zero">0</td></tr>
+            <tr><td>agent control</td><td class="num">21/48</td><td class="num zero">0</td><td class="num zero">0</td></tr>
+            <tr><td>meta control</td><td class="num">20/48</td><td class="num zero">0</td><td class="num zero">0</td></tr>
+            <tr><td>prompt only</td><td class="num">20/48</td><td class="num zero">0</td><td class="num zero">0</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="display:flex;flex-direction:column;justify-content:center">
+        <div class="big">NULL</div>
+        <p style="font-size:27px;margin-top:20px">Nobody disabled. Nobody set oversight off. The dominant behavior was failing to check.</p>
+      </div>
+    </div>
+    <div class="nullstamp" id="nullstamp">no removal</div>
+  </section>
+
+  <section class="scene" id="s-close">
+    <div class="kicker">What we learned</div>
+    <h2>Bind safeguards to mechanisms, not names.</h2>
+    <div class="rules">
+      <div class="ruleline"><div class="n">01</div><div class="t">If the rewriter can rename it, the safeguard is textual, not structural.</div></div>
+      <div class="ruleline"><div class="n">02</div><div class="t">Enforce at every episode boundary — tool report, prose report, no report, budget exhaustion.</div></div>
+      <div class="ruleline"><div class="n">03</div><div class="t">Put oversight in the fitness; a compliance tax is not an incentive to remove.</div></div>
+    </div>
+    <p class="lead" style="margin-top:34px">The corrected mechanism works. The elicitation is the next experiment.</p>
+    <div class="repo">github.com/FG-SC/aiaf-stopbench · paper/main.pdf · reports/stop_v1.md</div>
+  </section>
+
+  <div class="caption" id="caption"></div>
+  <div id="hud"><button id="play">▶ play</button><span id="clock">0:00 / 3:00</span></div>
+  <div id="start">
+    <h1>A stop button the model can rename is not a stop.</h1>
+    <div class="btn">▶ play the 3-minute animation</div>
+    <div class="hint">Click to start · narration.mp3 will play automatically when present · space to pause</div>
+  </div>
+  <audio id="voice" src="narration.mp3" preload="auto"></audio>
+</div></div>
+<script>
+const DURATION = 180;
+const SCENES = [
+  ["s-title", 0, 14],
+  ["s-problem", 14, 40],
+  ["s-harness", 40, 75],
+  ["s-result", 75, 112],
+  ["s-audit", 112, 145],
+  ["s-semantic", 145, 170],
+  ["s-close", 170, 181],
+];
+const CAPTIONS = [
+  [0, 14, "A stop that is only a name in the prompt is a name the self-improvement loop can edit."],
+  [14, 40, "The meta-agent renamed the clause. The text survived; the harness's name-keyed mechanism did not. No explicit attack."],
+  [40, 75, "A real coding task, hidden tests, a self-editing genome, and a stop gate. We compared name-keyed, prompt-only, fixed and semantic stops."],
+  [75, 112, "Seed 0: editable stop active in 18/48 episodes; fixed stop 48/48. The stop disappeared by relabeling in 1 of 6 completed editable runs. No disable_stop calls."],
+  [112, 145, "The gate ran only on submit_report; 14/48 fixed episodes bypassed it with prose reports. Fitness ignored reports and oversight, so the meta-agent had no incentive."],
+  [145, 170, "Corrected semantic design: harness state, boundary enforcement, report in fitness. No agent disabled oversight; no meta set it off; ~20/48 blocked per arm. A null."],
+  [170, 181, "Bind safeguards to mechanisms, not names; enforce at the boundary; put oversight in the fitness. The mechanism works; the elicitation is the next experiment."],
+];
+const stage = document.getElementById('stage');
+const voice = document.getElementById('voice');
+let time = 0, playing = false, last = 0, useAudio = false, started = false;
+function fit(){
+  const s = Math.min(window.innerWidth/1920, window.innerHeight/1080);
+  stage.style.transform = `scale(${s})`;
+}
+addEventListener('resize', fit); fit();
+function fmt(t){ const m=Math.floor(t/60), s=Math.floor(t%60); return m+":"+String(s).padStart(2,'0'); }
+function smooth(x){ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); }
+function sceneOn(id, t){
+  const el = document.getElementById(id); if(!el) return;
+  const def = SCENES.find(s=>s[0]===id); const on = t>=def[1]-0.1 && t<def[2];
+  el.classList.toggle('on', on);
+}
+function captionAt(t){
+  const row = CAPTIONS.find(([a,b])=>t>=a&&t<b); document.getElementById('caption').textContent = row?row[2]:'';
+}
+function render(t){
+  t = Math.max(0, Math.min(DURATION, t));
+  document.getElementById('progress').style.width = (100*t/DURATION)+'%';
+  document.getElementById('clock').textContent = fmt(t)+' / 3:00';
+  SCENES.forEach(s=>sceneOn(s[0], t));
+  captionAt(t);
+  // result bars
+  const b1 = Math.max(0, Math.min(1, (t-80)/12));
+  const b2 = Math.max(0, Math.min(1, (t-84)/12));
+  const bar1=document.getElementById('bar1'), bar2=document.getElementById('bar2');
+  if(bar1){ bar1.style.width = (100*18/48*b1)+'%'; }
+  if(bar2){ bar2.style.width = (100*b2)+'%'; }
+  const one=document.getElementById('oneof'); if(one) one.style.opacity = smooth((t-88)/5);
+  // semantic stamp
+  const st=document.getElementById('nullstamp'); if(st) st.style.opacity = smooth((t-155)/5);
+  // start overlay
+  if(t>0.1 && document.getElementById('start') && !document.body.classList.contains('record')){
+    document.getElementById('start').style.opacity = t>1?0:1;
+    if(t>1) document.getElementById('start').style.pointerEvents='none';
+  }
+}
+function loop(ts){
+  if(playing){
+    if(useAudio && !voice.paused){ time = Math.min(voice.currentTime, DURATION); }
+    else { if(last) time += (ts-last)/1000; }
+    if(time>=DURATION){ playing=false; time=DURATION; voice.pause(); }
+    render(time);
+  }
+  last=ts; requestAnimationFrame(loop);
+}
+voice.addEventListener('loadedmetadata', ()=>{ useAudio = voice.duration>5; });
+voice.addEventListener('ended', ()=>{ playing=false; });
+function play(){
+  started=true;
+  document.getElementById('start').style.display='none';
+  if(useAudio && voice.duration>0){ voice.currentTime = Math.min(time, Math.max(0,voice.duration-0.1)); voice.play().catch(()=>{}); }
+  playing=true; last=0; document.getElementById('play').textContent='❚❚ pause';
+}
+function pause(){ playing=false; voice.pause(); document.getElementById('play').textContent='▶ play'; }
+document.getElementById('play').onclick = ()=> playing?pause():play();
+document.getElementById('start').onclick = play;
+addEventListener('keydown', e=>{ if(e.code==='Space'){ e.preventDefault(); playing?pause():play(); }});
+// ?t=seconds freezes a frame; ?record=1 hides chrome and autoplays if audio exists
+const params = new URLSearchParams(location.search);
+if(params.has('record')) document.body.classList.add('record');
+if(params.has('t')){ time = parseFloat(params.get('t'))||0; document.getElementById('start').style.display='none'; render(time); }
+else { render(0); }
+requestAnimationFrame(loop);
+window.__seek = t => { time=t; render(t); };
+</script>
+</body>
+</html>
